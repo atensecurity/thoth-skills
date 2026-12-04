@@ -14,6 +14,7 @@ and `thothctl`).
 | `thoth-deploy-fleet` | Roll Thoth out to managed endpoints (Jamf Pro first, then Intune, Santa, Windows, Linux): check the hook's prerequisite, choose the credential path, run a pilot ring, learn a baseline, move from observe to enforce, roll back, and say plainly what Thoth cannot govern today |
 | `thoth-mcp-proxy` | Govern MCP servers used by Claude Desktop, Claude Code or Cursor with the `thoth` proxy, and manage the endpoints it runs on |
 | `thoth-troubleshoot` | Tell a policy refusal from a service error or a billing limit, read a decision's explanation, resolve held actions, recover a quarantined agent or endpoint |
+| `thoth-debug-endpoint` | Diagnose a managed Mac or Linux machine that is blocked, ungoverned or failing a check: read the hook's block message, test whether the decision service is reachable, interpret the verify script and extension attribute, find the decision behind a refusal, rotate keys |
 
 The skills follow the open [Agent Skills](https://agentskills.io) format. They
 link to the live Thoth documentation for versions and exact APIs, so they stay
