@@ -11,6 +11,7 @@ and `thothctl`).
 | `thoth-govern-agent` | Put an agent's tool calls behind Thoth with the Python, TypeScript or Go SDK, roll it out in observe mode, and verify the first decisions |
 | `thoth-policies` | Choose a profile, confirm tool declarations, write policy rules (`thoth_policy`, `thothctl governance policies`), move agents from observe to enforce, handle exceptions |
 | `thoth-configure` | Configure Thoth with Terraform, Pulumi, `thothctl` or the Thoth configuration MCP server, including team, sign-in security, fleets and endpoints |
+| `thoth-deploy-fleet` | Roll Thoth out to managed endpoints (Jamf Pro first, then Intune, Santa, Windows, Linux): check the hook's prerequisite, choose the credential path, run a pilot ring, learn a baseline, move from observe to enforce, roll back, and say plainly what Thoth cannot govern today |
 | `thoth-mcp-proxy` | Govern MCP servers used by Claude Desktop, Claude Code or Cursor with the `thoth` proxy, and manage the endpoints it runs on |
 | `thoth-troubleshoot` | Tell a policy refusal from a service error or a billing limit, read a decision's explanation, resolve held actions, recover a quarantined agent or endpoint |
 
@@ -59,6 +60,7 @@ Ask your agent in plain language, for example:
 - "Which Thoth profile fits this agent, and what would it step up or block?"
 - "Manage our Thoth governance settings in Terraform."
 - "Why did Thoth refuse this tool call?"
+- "Roll Thoth out to our Mac fleet with Jamf, starting with one machine."
 
 You need a Thoth workspace. Start a trial at
 [start.atensecurity.com](https://start.atensecurity.com/trial). Your agent

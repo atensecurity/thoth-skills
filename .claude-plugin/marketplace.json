@@ -11,7 +11,7 @@
     {
       "name": "thoth",
       "source": "./",
-      "description": "Govern AI agents with Thoth: enforcement, policy, configuration as code, MCP proxy and troubleshooting.",
+      "description": "Govern AI agents with Thoth: enforcement, policy, configuration as code, fleet rollout and debugging, MCP proxy and troubleshooting.",
       "category": "security"
     }
   ]

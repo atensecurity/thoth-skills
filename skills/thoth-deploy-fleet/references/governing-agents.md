@@ -1,0 +1,68 @@
+# How Thoth governs agents on an endpoint, and what it cannot do today
+
+Load this when an administrator asks "which agents does Thoth cover", "what can it not see", or "will it
+find agents we don't know about". Answer from this page. Do not imply coverage that is not listed as shipped.
+
+## The rule behind everything
+
+Thoth decides before a tool call runs, so it needs an interception point **in the path of the call**. Every
+shipped control sits at such a point: a hook the agent's own product runs, an SDK wrapper, or the MCP proxy. An
+agent with none of these is not governed, and Thoth has no sensor on the machine that finds it.
+
+## Shipped: interception points by agent type
+
+| Agent | How Thoth governs it | What Thoth sees | Limits you must state |
+| --- | --- | --- |
+| Claude Code built-in tools (`Bash`, `Read`, `Edit`, `Write`, MCP tools) | The `thoth hook claude-code` `PreToolUse` hook, put in managed settings by your device tool (`thoth hook install claude-code`, or the deployment kit). | Tool name and arguments before the call runs: `ALLOW`, `STEP_UP` (held) or `BLOCK`. Shell commands are classified best-effort. | Needs a reachable enforcer (see the gate below). A developer can remove or bypass the hook by editing their own settings or starting Claude Code with other settings; managed settings narrow this, and `thoth hook doctor` detects it but does not prevent it. Never sees tool output. Not seen: scripts, aliases, `python -c`, nested agents, other editors. The hook has been run against stub hooks on Claude Code 2.1.292 and 2.1.323, not yet end to end with a live Claude Code and enforcer; its docs page is still a draft. |
+| MCP servers used by Claude Desktop, Claude Code or Cursor | The `thoth` MCP proxy wraps the server (`thoth wrap-config`); see `thoth-mcp-proxy`. | Every `tools/call` before it reaches the server. | Only servers launched through the proxy. A server added later outside it is not governed. |
+| Agents you write (Python, TypeScript, Go) | The Thoth SDK around the tool map; see `thoth-govern-agent`. | Every wrapped tool call. | Only wrapped code paths. |
+| Browser-based agents | `thothctl browser` manages browser providers, policies and enrollments. Run `thothctl browser --help` and read the docs for what your provider supports. | Depends on the provider. | Do not claim browser-agent coverage until the administrator has tested a provider end to end. |
+
+## Shipped: controls on top of the interception points
+
+- **Observe or enforce per agent** (`thothctl agents mode get|set`). Observe records what would have been decided
+  and allows everything.
+- **Shadow-agent policy and discovery**: Thoth lists agents that call it without being registered
+  (`thothctl agents discovered list`), and an admin can promote (register) or block one. `block` denies every action
+  the agent attempts; a registered agent is quarantined instead. Discovery covers **only agents that call Thoth**.
+- **Quarantine and the kill switch**: `thothctl agents quarantine set`, `thothctl endpoints quarantine`, and
+  `thothctl kill-switch --confirm`, which quarantines every registered agent and every active endpoint and stops
+  running sessions. Each needs an admin with a recent second factor. Lifting is separate and explicit.
+- **Endpoint and fleet controls**: `thothctl endpoints list|stats|quarantine|set-mode`, `thothctl fleets ...`.
+- **Behavioural baseline** per agent: learns normal behaviour and proposes; a person accepts or declines; it never
+  switches an agent to enforce by itself.
+
+## Hard gate for the Claude Code hook: the enforcer host must exist
+
+The hook sends its decision request to `https://enforce.<tenant>.<apex domain>` and cannot be pointed elsewhere
+(`THOTH_ENFORCER_URL` is deprecated and ignored). That name exists only for a **customer-hosted or dedicated
+stack** (a customer-hosted stack publishes it in private DNS). It does **not** exist for a shared or trial
+workspace: on 4 December 2026 the name did not resolve for any shared or trial tenant, and the real hook failed
+closed with `enforcer_transport_error` there. So:
+
+- Customer-hosted or dedicated stack: the hook path applies. Confirm the name resolves from an employee machine
+  (`dig +short enforce.<tenant>.<apex>`) before any rollout.
+- Shared or trial workspace: do **not** describe the hook as working. Decisions there go through an SDK against
+  `https://api.atensecurity.com` or the MCP proxy. Say so plainly.
+
+## Planned, not available
+
+State each as "planned, not available" and give no date. Do not build a plan that depends on any of them.
+
+- An endpoint sensor that finds agents on an employee machine without their cooperation (configs, processes,
+  connections), and blocks an unknown agent when quarantine is on.
+- Automatic enrolment of newly seen endpoint agents, with the signed-in user confirming ownership from a
+  notification, and a device-held enrolment credential instead of a key a person creates.
+- Risk profiles built from endpoint telemetry about what an agent does.
+- Per-user sign-in sessions for the hook that last longer than about five minutes on a customer-hosted keyless
+  stack (see `thoth-deploy-fleet`, credential path).
+- Whether `kill-switch` or an endpoint quarantine also stops an agent that is **not registered** has not been
+  verified. Do not promise it.
+
+## What to tell the administrator when they ask "is everything covered?"
+
+No. List what is covered above, name the interception point for each, then say which agents on their machines
+are outside it (other editors, Cursor and Codex without the proxy, a plain terminal, Claude Desktop outside the
+proxy, nested agents, scripts that call a model directly) and that Thoth cannot see them today. Offer the
+controls that do exist: managed settings so the hook cannot be quietly replaced, discovery of agents that call
+Thoth, and quarantine.

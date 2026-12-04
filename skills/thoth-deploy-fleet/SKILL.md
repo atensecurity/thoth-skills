@@ -1,0 +1,155 @@
+---
+name: thoth-deploy-fleet
+description: "Roll Thoth out to managed employee endpoints and run the rollout safely: check the prerequisite the Claude Code hook needs, choose the credential path, deploy thoth and thothctl with Jamf Pro (macOS first), Intune, Santa, Windows or Linux tooling, put the hook in managed settings, run a pilot ring, learn a behavioural baseline, move from observe to enforce, and roll back. Also states plainly which agents Thoth can and cannot govern on an endpoint today. Use when an administrator or security lead is deploying Thoth to employee machines, asks how to get Claude Code governed across a fleet, asks which agents Thoth covers or cannot see, or asks how to pilot, widen or roll back a rollout."
+license: Apache-2.0
+metadata:
+  author: Aten Security
+  docs: https://docs.atensecurity.com/docs/deployments/fleet-install
+---
+
+# Roll Thoth out to a fleet
+
+You are guiding an administrator through a real rollout. Be direct about what is proven. The MDM steps here come
+from the published release artifacts and Aten's enterprise deployment kit (scripts for Jamf Pro, Intune, Santa,
+Windows and Linux that Aten supplies for a rollout; it is not a public download). **They have not been run in a
+customer MDM tenant.** Say so, and start with one machine.
+
+## Safeguards (always)
+
+- **Never ask for, print, paste or log an API key.** Create keys only into a file with mode 0600 and point tools at
+  the file. Never put a key in an MDM script parameter (parameters show in process lists, policy logs and the MDM
+  API), a ticket, chat or a repository.
+- Every change to Thoth itself is a preview first. A signed-in admin confirms commits in the browser with a second
+  factor; you cannot confirm for them.
+- **Fleet-wide, destructive or enforcement-changing steps need the person's explicit "go"**: widening a pilot ring,
+  `agents mode set --mode enforce`, `kill-switch`, `api-keys revoke`, removing managed settings.
+- Never switch an agent to enforce yourself, and never accept a baseline report yourself. Both are decisions for a
+  person with a second factor.
+- Keep enforcement fail-closed. Never add a path that runs a tool when Thoth cannot be reached.
+
+## 1. Gate: can the Claude Code hook work here at all?
+
+Read `references/governing-agents.md` first. The hook asks `https://enforce.<tenant>.<apex domain>` for every
+decision, and that host exists only for a customer-hosted or dedicated stack. It does **not** exist for a shared or
+trial workspace.
+
+1. Ask: which stack is this, and what are the tenant id and apex domain?
+2. Run from an employee-type machine: `dig +short enforce.<tenant>.<apex>`.
+   - Resolves: continue.
+   - Empty: stop. Tell the administrator the hook cannot reach a decision service from this machine (a trial
+     workspace has none; on a customer-hosted stack the name is private DNS, so check VPN or the resolver). For a
+     trial, decisions go through an SDK (`thoth-govern-agent`) or the MCP proxy (`thoth-mcp-proxy`).
+3. A customer apex also needs the Aten-signed trust bundle for the tenant (from Aten). Without it the hook blocks
+   every call.
+4. Claude Code must be 2.1.295 or later and the hook entry must carry `"onFailure": "block"`. Older versions fail
+   **open** when the hook crashes or times out. Check `claude --version` on a pilot Mac.
+
+## 2. Intake: ask before you build
+
+MDM (Jamf Pro, Intune, other) · OS and CPU (`uname -m`) · Claude Code version · stack type and tenant id · who is
+the pilot (one admin machine first) · which credential path (next section) · is Homebrew on Intel Macs in scope
+(see `thoth-debug-endpoint`, exit 15).
+
+## 3. Choose the credential path before deploying anything
+
+The hook **blocks every Claude Code tool call** on a machine that has no tenant id, no user identity or no
+credential, even in observe mode. Deploying the hook before this is decided locks developers out.
+
+| Path | Use when | Facts |
+| --- | --- | --- |
+| **Team agent key plus each person's own email as `THOTH_USER_ID`** | A trusted pilot now | One key bound to **one agent**, `--permission execute` only, with an expiry. The email is a label the user can edit, not proof of identity. The key file sits in the user's home, so the user's own processes (including anything Claude Code launches) can read it: say this to the pilot group. |
+| Per-user sign-in (`thoth auth login`, SSO) | Not yet on a customer-hosted keyless stack | Sessions there last about five minutes and are not refreshed today, so the hook would block at every expiry. Planned, not available for laptops. |
+| `THOTH_USER_ID` alone | Never | It names a user but is no credential. |
+
+Never use an `--organization` key for developers. Fleet- or endpoint-scoped keys need runtime context on each
+request and have not been verified with the hook: use an agent-bound key.
+
+Create the key (an admin, signed in with `thothctl auth login`, on their own machine). The agent must already
+exist (an unregistered agent is refused with "agent does not exist"; register it first in the dashboard Setup):
+
+```bash
+umask 077; mkdir -p ~/.thoth-key
+thothctl api-keys create --agent-id <AGENT_ID> --permission execute --ttl-seconds <SECONDS> \
+  --name <NAME> --json > ~/.thoth-key/key.json
+```
+
+A signed-in admin may be asked for a recent second factor (`thothctl auth step-up`). Do not read or print the file.
+Check only its shape: `python3 -c "import json;print(sorted(json.load(open('/path/key.json'))))"`.
+
+## 4. Deploy, macOS with Jamf Pro (do on ONE Mac first)
+
+Smart Groups and scopes start with the administrator's own Mac. Use the kit's `macos/jamf/PILOT_RUNBOOK.md` as the
+detailed script; the order is:
+
+1. **Binaries**: the notarized `thoth-macos-universal.pkg` from the release. It installs root-owned `thoth` and
+   `thothctl` in `/usr/local/bin` (mode 755). Verify the package once on an admin machine:
+   `pkgutil --check-signature thoth-macos-universal.pkg` and `spctl --assess --type install --verbose=4 <pkg>`.
+2. **Key package**: `make-team-key-pkg.sh --key-file <FILE> --output team-key.pkg --version 1.0` installs one
+   root-only file, `/Library/Application Support/Thoth/team-key`. The package contains the key; guard it like the
+   key and delete the local file after uploading.
+3. **Managed settings**: policy script `configure-claude-code.sh` with `$4` tenant slug, `$5` apex domain (blank for
+   the default), `$6` credential path `team-key`, `$7` trust bundle path (blank for none), `$8` `yes` to write the
+   hook policy, `$9` agent id. It writes `/Library/Application Support/ClaudeCode/managed-settings.json` (the hook,
+   `allowManagedHooksOnly`) and a state file; it refuses a managed settings file it did not write (exit 20).
+4. **Per-user delivery**: policy script `deliver-thoth-credentials.sh` with `$4` `dscl` (default, reads the user's
+   email) or `shortname` and `$5` the email domain for `shortname`. As root it reads the root-only key and then writes
+   `~/.thoth/proxy_api_key.json` and the user's `~/.claude/settings.json` `env` block **as the user**. It exits 40 if
+   there is no usable email, 41 for a `settings.json` it did not write, 43 for a symbolic link where a folder
+   belongs. Run configure and deliver **daily and at login**.
+5. **Extension attribute** `ea-thoth-status.sh` and two Smart Groups: not-ok (`state` is not `ok`) and drift
+   (`managed=drift`, `creds=missing`, `creds=drift`). Look at the drift group each morning in week one.
+6. **Verify on the pilot Mac** with `thoth-verify.sh --min-version <X.Y.Z> --expect-hook --user <name>`, then
+   `thoth hook doctor`, then ask Claude Code to read one file and confirm the decision in Thoth
+   (`thothctl decisions list --agent-id <AGENT_ID> --limit 5`). For failures use `thoth-debug-endpoint`.
+
+Do not deliver the hook as a `.mobileconfig` profile: `thoth hook doctor` reads settings files and reports
+`hook=failed` for profile-configured Macs. Use one managed source per machine.
+
+**Privileges (temporary admin).** A user in a temporary admin session can edit root-owned files. The controls are
+corrective and detective: the daily re-run restores the files and the extension attribute shows the drift.
+
+### Other tooling (shorter)
+
+- **Intune on macOS**: scripts take no arguments, so the kit's `make-intune-script.sh` generates one single-file
+  script per setting and `detect-thoth-macos.sh` is the detection rule.
+- **Santa**: an allow rule by the package's Team ID; read it with `codesign -dv` on the signed binary and use the
+  kit's `santa-allow-thoth.sh`. Ask whether Santa is used before you plan for it.
+- **Windows**: the Authenticode-signed `Thoth-x64.msi` plus the Intune deployment kit zip; allow it by publisher
+  subject (`Aten Security Inc`) and chain, never by thumbprint (WDAC or AppLocker). The Windows hook has not been
+  tested end to end. winget is not available.
+- **Linux**: the release carries the raw binaries and `.deb`/`.rpm` packages; the kit's installer pins the signing
+  key's fingerprint, which you confirm out of band. The x86_64 binaries need glibc 2.34 or newer: Rocky and RHEL 8 and Amazon
+  Linux 2 are too old and the installer refuses them; Amazon Linux 2023, Debian 12 and Ubuntu 22.04 and later work.
+
+## 5. Ring, baseline, observe, enforce
+
+1. **Ring 0**: the admin's Mac. Pass all checks in step 6 above.
+2. **Ring 1**: 6 to 10 trusted people, added by hand to a static Smart Group. Check each person's
+   `~/.claude/settings.json` first: an existing file Thoth did not write is never merged into (exit 41); the admin
+   adds `"env": {"THOTH_USER_ID": "<their email>"}` by hand.
+3. Keep the agent in **observe**. Behavioural baseline (https://docs.atensecurity.com/docs/operations/behavioural-baseline.md): an org admin runs
+   `thothctl agents baseline start --agent-id <AGENT_ID>`; watch `baseline status` and `baseline report`; freeze
+   with `baseline freeze`; a person with a second factor reviews and runs `baseline accept` (needs `--revision` and
+   `--report-hash`) or `baseline decline`. The baseline proposes only.
+4. **Observe to enforce**: `thothctl agents observe-summary --agent-id <AGENT_ID>` shows what enforcing would have
+   held or denied and whether each readiness check passes. Report the checks as returned; do not state thresholds
+   from memory. An admin decides and runs `thothctl agents mode set --agent-id <AGENT_ID> --mode enforce`.
+
+## 6. Rotate, revoke, roll back
+
+- **Rotate the key**: create a new key, build `team-key.pkg` with a higher `--version`, upload it, let install and
+  deliver run (the new key is copied when the source changes), then `thothctl api-keys revoke` the old key.
+- **Suspected leak**: revoke first, then replace.
+- **One Mac**: `remove-claude-code-config.sh`, then `uninstall-thoth.sh` (in that order: with managed settings still
+  naming a missing `thoth`, the hook blocks every call). Delete `~/.thoth/proxy_api_key.json`, the `THOTH_USER_ID`
+  entry and the team-key file.
+- **Everyone**: unscope the policies, run the removal as a one-off policy, revoke the key. Tell the group that
+  Claude Code is no longer governed once the hook is removed.
+- **Stop an incident**: `thothctl agents quarantine set --agent-id <AGENT_ID>` or `thothctl kill-switch --confirm`.
+  Lift in separate steps (`thothctl kill-switch lift`), after the person's go.
+
+## Related skills
+
+Debugging a machine: `thoth-debug-endpoint`. Fleets and endpoints as code: `thoth-configure`. MCP servers:
+`thoth-mcp-proxy`. Profiles, rules and observe to enforce: `thoth-policies`. SDKs: `thoth-govern-agent`. Unexpected
+decisions: `thoth-troubleshoot`.
