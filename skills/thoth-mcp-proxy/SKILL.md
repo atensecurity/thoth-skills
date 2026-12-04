@@ -22,8 +22,8 @@ from an AI client, use `thoth-configure`.
 Read the current pages; install commands, release channels and flags change:
 
 - Single machine: https://docs.atensecurity.com/docs/mcp/proxy.md
-- Fleet rollout: https://docs.atensecurity.com/docs/mcp/fleet-deployment.md
-  (with the Jamf or Intune onboarding guides it links)
+- Fleet rollout: https://docs.atensecurity.com/docs/deployments/fleet-install.md
+  (one guide for macOS, Windows and Linux; see `thoth-deploy-fleet`)
 - Choosing and verifying a release: https://docs.atensecurity.com/docs/deployments/release-channels.md
 
 Ask the user for their tenant ID and apex domain. The proxy derives its
@@ -52,9 +52,13 @@ enforcer and registration endpoints from `THOTH_TENANT_ID` and
 
 ## Fleets
 
-For managed devices, don't hand-edit each machine. Follow the fleet guide
-and the MDM-specific onboarding (Jamf, Intune, Kandji), use the organization
-tooling for endpoint keys, and validate on a pilot group first.
+For managed devices, don't hand-edit each machine. Use `thoth-deploy-fleet`
+(and `thoth-debug-endpoint` when a machine fails), which follow
+https://docs.atensecurity.com/docs/deployments/fleet-install.md, use the
+organization tooling for endpoint keys, and validate on a pilot group first.
+The older Jamf, Intune and Kandji pages that tell you to deploy a
+`thoth-config.json` are out of date: `thoth` does not read that file, so don't
+build a rollout on it.
 
 Each machine running the proxy is an endpoint in a fleet. Fleets and their
 rollouts (`preview_fleet`, `thothctl fleets`, `thoth_fleet`) and single or

@@ -117,3 +117,5 @@ there quarantines `trial-demo`; an administrator restores it under
 - Settings as code, keys, the configuration MCP server: `thoth-configure`
 - MCP servers used from a desktop client: `thoth-mcp-proxy`
 - Unexpected decisions or errors: `thoth-troubleshoot`
+- Rolling Thoth out to managed employee machines: `thoth-deploy-fleet`; a machine that is blocked or failing a
+  check: `thoth-debug-endpoint`
