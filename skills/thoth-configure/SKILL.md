@@ -142,13 +142,19 @@ one. Prefer `--json` output in scripts. Check the headless guide for
 (`--shadow-*`) with the user.
 
 `thothctl manual` prints every command with its options; read it rather than
-guessing flags. Groups include `governance policies` (policy rules),
-`exceptions` and `exceptions artifacts`, `agents mode` and `agents
-quarantine`, `endpoints`, `fleets`, `kill-switch` (needs `--confirm`),
-`team`, `slack`, `settings security`, `api-keys`, `model-artifacts` (register,
-verify provenance, screen, waive and activate; waive and activate need
-`--confirm`), `support` (the Slack Connect channel with Aten; signed-in
-organization admins) and `billing`.
+guessing flags. Groups include `governance policies` (policy rules) and
+`governance bundle-changes` (policy bundle changes held for a signed-in
+organization admin to approve or reject), `tools` (`list`, advisory
+`recommend`, `confirm`), `exceptions` and `exceptions artifacts`, `agents mode`,
+`agents quarantine` and `agents baseline` (learn, review, accept or decline an
+agent's behavioural baseline; it proposes and never switches an agent to enforce),
+`endpoints`, `fleets`, `kill-switch` (needs `--confirm`), `team`, `slack`,
+`settings` (`security`, `data-handling`, `recipient-policy`, `secret-broker`,
+`decision-stream`), `api-keys`, `decisions`, `investigate`, `reports`, `evidence`
+(chain, verify, bundle and signed packs), `model-artifacts` (register, verify
+provenance, screen, waive and activate; waive and activate need `--confirm`),
+`support` (the Slack Connect channel with Aten; signed-in organization admins)
+and `billing`.
 
 ## Guardrails
 

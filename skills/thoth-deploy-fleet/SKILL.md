@@ -117,9 +117,17 @@ corrective and detective: the daily re-run restores the files and the extension 
 - **Windows**: the Authenticode-signed `Thoth-x64.msi` plus the Intune deployment kit zip; allow it by publisher
   subject (`Aten Security Inc`) and chain, never by thumbprint (WDAC or AppLocker). The Windows hook has not been
   tested end to end. winget is not available.
-- **Linux**: the release carries the raw binaries and `.deb`/`.rpm` packages; the kit's installer pins the signing
-  key's fingerprint, which you confirm out of band. The x86_64 binaries need glibc 2.34 or newer: Rocky and RHEL 8 and Amazon
-  Linux 2 are too old and the installer refuses them; Amazon Linux 2023, Debian 12 and Ubuntu 22.04 and later work.
+- **Linux** (macOS is the primary target; Linux is secondary): the release carries the raw binaries and `.deb`/`.rpm`
+  packages, and Aten's signed apt and yum repository serves them. The kit's installer pins the signing key's
+  fingerprint, which you confirm out of band.
+  - **Amazon Linux 2023** (x86_64 and arm64) is the first Linux target to plan for. Say exactly what has been done: the
+    x86_64 install was tested by hand with the kit's installer; it is not yet in Aten's automated verification matrix,
+    and the arm64 install on Amazon Linux 2023 has not been tested. An installer copy older than the fix for the
+    key-import warning on Amazon Linux 2023 exits 62 ("could not import the key"; see `thoth-debug-endpoint`).
+  - **Supported and verified automatically:** Debian 12, Ubuntu 22.04 and 24.04, and Rocky 9.
+  - **Not supported:** Amazon Linux 2 (glibc 2.26) and RHEL, Rocky and Alma 8. The x86_64 packages declare
+    `glibc >= 2.34`, so the package manager refuses them there. Do not suggest a workaround, a different build or a
+    date; Aten has not committed to more distributions.
 
 ## 5. Ring, baseline, observe, enforce
 

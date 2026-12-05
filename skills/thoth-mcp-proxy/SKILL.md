@@ -56,9 +56,8 @@ For managed devices, don't hand-edit each machine. Use `thoth-deploy-fleet`
 (and `thoth-debug-endpoint` when a machine fails), which follow
 https://docs.atensecurity.com/docs/deployments/fleet-install.md, use the
 organization tooling for endpoint keys, and validate on a pilot group first.
-The older Jamf, Intune and Kandji pages that tell you to deploy a
-`thoth-config.json` are out of date: `thoth` does not read that file, so don't
-build a rollout on it.
+If any guide tells you to deploy a `thoth-config.json`, it is out of date:
+`thoth` does not read that file, so don't build a rollout on it.
 
 Each machine running the proxy is an endpoint in a fleet. Fleets and their
 rollouts (`preview_fleet`, `thothctl fleets`, `thoth_fleet`) and single or
@@ -67,6 +66,23 @@ as code: quarantine a device, or run it in `observe` before `enforce`. An
 endpoint can be turned off entirely only with Terraform or `thothctl`, never
 over MCP. A quarantined endpoint has every tool call refused until the
 quarantine is lifted.
+
+## What the proxy does not cover
+
+The proxy checks MCP `tools/call` traffic that runs behind it. Claude Code's
+own built-in tools (`Bash`, `Edit`, `Write`, `Read` and the rest) do not pass
+through it; those are governed by the Claude Code hook, which is a separate
+rollout (`thoth-deploy-fleet`) and, where it is not installed, is not enforced.
+Say so plainly when a user asks what is covered.
+
+## Credentials for upstream servers
+
+The proxy can add an upstream server's credential at call time from a secret
+manager, so the client configuration holds a reference and not the value:
+`thothctl settings secret-broker get`, `bindings` and `set` manage the bindings,
+which name a reference (for example `op://...` or `aws-sm://...`) and never
+contain the secret. Read https://docs.atensecurity.com/docs/mcp/proxy.md
+before setting one, and do not copy a secret into a command, a file or the chat.
 
 ## Guardrails
 

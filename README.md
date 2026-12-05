@@ -62,6 +62,7 @@ Ask your agent in plain language, for example:
 - "Manage our Thoth governance settings in Terraform."
 - "Why did Thoth refuse this tool call?"
 - "Roll Thoth out to our Mac fleet with Jamf, starting with one machine."
+- "This Mac blocks every Claude Code tool call. Work out why."
 
 You need a Thoth workspace. Start a trial at
 [start.atensecurity.com](https://start.atensecurity.com/trial). Your agent

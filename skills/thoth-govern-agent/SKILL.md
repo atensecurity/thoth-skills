@@ -48,6 +48,10 @@ export THOTH_API_KEY="<runtime execute key>"            # load from a secret man
 export THOTH_FAIL_OPEN=false
 ```
 
+- On a trial or self-serve workspace, register the agent before its first call
+  and use the exact agent ID: an unregistered or misspelled ID is refused with
+  403 `Register this agent before using the evaluation runtime`, which is not a
+  policy decision (see `thoth-troubleshoot`).
 - Never write keys into source, config files, examples or logs. Reference
   environment variables or the user's secret manager.
 - The agent process gets a runtime **execute** key only. Organization

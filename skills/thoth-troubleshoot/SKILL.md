@@ -38,6 +38,7 @@ https://docs.atensecurity.com/docs/getting-started/troubleshooting.md
 | Import or package not found | Python package `atensec-thoth` (import `thoth`) in the active virtualenv; TypeScript `@atensec/thoth` on Node.js 22+; Go `github.com/atensecurity/thoth-go` |
 | Missing tenant, endpoint or key | `THOTH_TENANT_ID`, `THOTH_API_URL`, `THOTH_API_KEY` set in the same shell; base URL without `/v1/enforce`; not the GovAPI admin URL |
 | 401 or 403 | Key expired, bound to another tenant, or missing execute permission. Providers need a separate organization read/write key. Keys show once; rotate through an administrator |
+| 403 `Register this agent before using the evaluation runtime`, or `trial_expired` | On a trial or self-serve workspace the agent must be registered before its first call (the registry matches the exact agent ID, so a trailing space fails), and an expired evaluation is refused. Not a policy block. Register the agent (`thothctl init`, or an administrator with `preview_agent_registration`) or ask an administrator about the plan (`get_billing`, `thothctl billing`) |
 | 429, timeouts, 5xx | Honour retry guidance, avoid tight retry loops, keep fail-open off. A refusal here is not a policy block |
 | Unexpected `STEP_UP` | Tool unconfirmed (`unknown` class) or a class `safe-default` reviews (execute, delete, export, external call, bulk, credentials). See `thoth-policies` |
 | Unexpected `BLOCK` | Hard constraints (blocklist, quarantine, quota), a profile's named rule, or sensitive data leaving |
