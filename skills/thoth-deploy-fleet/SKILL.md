@@ -1,6 +1,6 @@
 ---
 name: thoth-deploy-fleet
-description: "Roll Thoth out to managed employee endpoints and run the rollout safely: check the prerequisite the Claude Code hook needs, choose the credential path, deploy thoth and thothctl with Jamf Pro (macOS first), Intune, Santa, Windows or Linux tooling, put the hook in managed settings, run a pilot ring, learn a behavioural baseline, move from observe to enforce, and roll back. Also states plainly which agents Thoth can and cannot govern on an endpoint today. Use when an administrator or security lead is deploying Thoth to employee machines, asks how to get Claude Code governed across a fleet, asks which agents Thoth covers or cannot see, or asks how to pilot, widen or roll back a rollout."
+description: "Roll Thoth out to managed employee endpoints and run the rollout safely: choose the runtime the Claude Code hook talks to and check it can be reached, choose the credential path, deploy thoth and thothctl with Jamf Pro (macOS first), Intune, Santa, Windows or Linux tooling, put the hook in managed settings, run a pilot ring, learn a behavioural baseline, move from observe to enforce, and roll back. Also states plainly which agents Thoth can and cannot govern on an endpoint today. Use when an administrator or security lead is deploying Thoth to employee machines, asks how to get Claude Code governed across a fleet, asks which agents Thoth covers or cannot see, or asks how to pilot, widen or roll back a rollout."
 license: Apache-2.0
 metadata:
   author: Aten Security
@@ -27,18 +27,36 @@ customer MDM tenant.** Say so, and start with one machine.
   person with a second factor.
 - Keep enforcement fail-closed. Never add a path that runs a tool when Thoth cannot be reached.
 
-## 1. Gate: can the Claude Code hook work here at all?
+## 1. Gate: which runtime does the hook talk to, and can it reach it?
 
-Read `references/governing-agents.md` first. The hook asks `https://enforce.<tenant>.<apex domain>` for every
-decision, and that host exists only for a customer-hosted or dedicated stack. It does **not** exist for a shared or
-trial workspace.
+Read `references/governing-agents.md` first. From thoth 0.4.2 the hook has two runtimes; on 0.4.1 or earlier only the
+first exists.
 
-1. Ask: which stack is this, and what are the tenant id and apex domain?
-2. Run from an employee-type machine: `dig +short enforce.<tenant>.<apex>`.
-   - Resolves: continue.
-   - Empty: stop. Tell the administrator the hook cannot reach a decision service from this machine (a trial
-     workspace has none; on a customer-hosted stack the name is private DNS, so check VPN or the resolver). For a
-     trial, decisions go through an SDK (`thoth-govern-agent`) or the MCP proxy (`thoth-mcp-proxy`).
+| | **Dedicated or customer-hosted** (the default) | **Shared trial and self-serve** (`--runtime shared`, thoth 0.4.2 or later) |
+| --- | --- | --- |
+| Where the hook asks | `https://enforce.<tenant>.<apex domain>`. That name exists only for a customer-hosted or dedicated stack (a customer-hosted stack publishes it in private DNS). | `https://api.atensecurity.com`, a fixed host compiled into the binary. Nothing can change it, and there is no fallback to the other runtime. |
+| Trust | A custom apex needs the Aten-signed trust bundle for the tenant; without it every call blocks. | None. Refused with `--apex-domain` or `--trust-bundle`, on a machine that holds a trust bundle for the tenant (it belongs to a customer stack), and when the administrator's `hook-policy.json` does not allow the default domain. |
+| Agent | Registered in that stack. | **Register the agent first** (dashboard Setup or Agents, or the MCP `preview_agent_registration`). The hook's agent id is `claude-code` unless `--agent-id` says otherwise. The same applies to every self-serve workspace. |
+| Device identity | Sent, so per-device quarantine applies where endpoints are registered. | **Not sent.** Per-device quarantine does not apply; agent quarantine, the workspace kill switch and session isolation do. |
+| Managed rollout | The deployment kit (this skill, section 4). | The kit's `configure-claude-code.sh` does not write `--runtime shared`, so a managed-fleet rollout on a shared workspace is **not available** today. A person can run `thoth hook install claude-code --runtime shared` on their own machine (`thoth hook install --help` shows the settings scope), and agents can be governed through an SDK or the MCP proxy. |
+
+Say plainly that the shared mode has been tested against the enforcer's request handling with mock servers and has
+not been run end to end by Aten against a live shared workspace as of this skill's release.
+
+1. Ask: which stack is this (customer-hosted or dedicated, or a shared or trial workspace), and what are the tenant id
+   and apex domain?
+2. **Check reachability from an employee-type machine before any rollout.**
+   - **Thoth 0.4.2 or later:** with `THOTH_TENANT_ID` set, `thoth hook install claude-code --print` (add
+     `--runtime shared` for a shared workspace) writes nothing and warns if the host the hook would use does not
+     resolve. After the hook is installed, `thoth hook doctor` repeats the check and exits 1 on any problem. Neither
+     sends a credential. A real `install` **refuses** when the name does not resolve; `--skip-reachability-check`
+     overrides that and belongs only to a machine that will reach the host later (see `thoth-debug-endpoint`,
+     section 3).
+   - **Thoth 0.4.1 or earlier, and as a manual fallback:** `dig +short enforce.<tenant>.<apex>`.
+     - Resolves: continue.
+     - Empty: stop. The hook cannot reach a decision service from this machine (on a customer-hosted stack the name
+       is private DNS, so check VPN or the resolver). A shared or trial workspace has no such name; on 0.4.1 or earlier,
+       decisions go through an SDK (`thoth-govern-agent`) or the MCP proxy (`thoth-mcp-proxy`).
 3. A customer apex also needs the Aten-signed trust bundle for the tenant (from Aten). Without it the hook blocks
    every call.
 4. Claude Code must be 2.1.295 or later and the hook entry must carry `"onFailure": "block"`. Older versions fail
@@ -46,7 +64,7 @@ trial workspace.
 
 ## 2. Intake: ask before you build
 
-MDM (Jamf Pro, Intune, other) · OS and CPU (`uname -m`) · Claude Code version · stack type and tenant id · who is
+MDM (Jamf Pro, Intune, other) · OS and CPU (`uname -m`) · Claude Code version · thoth version (`thoth --version`; 0.4.2 or later for the reachability check and `--runtime shared`) · stack type (dedicated or customer-hosted, or shared) and tenant id · who is
 the pilot (one admin machine first) · which credential path (next section) · is Homebrew on Intel Macs in scope
 (see `thoth-debug-endpoint`, exit 15).
 
@@ -61,7 +79,8 @@ credential, even in observe mode. Deploying the hook before this is decided lock
 | Per-user sign-in (`thoth auth login`, SSO) | Not yet on a customer-hosted keyless stack | Sessions there last about five minutes and are not refreshed today, so the hook would block at every expiry. Planned, not available for laptops. |
 | `THOTH_USER_ID` alone | Never | It names a user but is no credential. |
 
-Never use an `--organization` key for developers. Fleet- or endpoint-scoped keys need runtime context on each
+On the shared runtime the key must cover the registered agent (an agent-bound key, or a workspace key); a key bound to
+another agent is refused with `the API key does not cover this agent`. Never use an `--organization` key for developers. Fleet- or endpoint-scoped keys need runtime context on each
 request and have not been verified with the hook: use an agent-bound key.
 
 Create the key (an admin, signed in with `thothctl auth login`, on their own machine). The agent must already

@@ -1,6 +1,6 @@
 ---
 name: thoth-debug-endpoint
-description: "Diagnose a managed endpoint where Thoth or the Claude Code hook is not working: every tool call blocked, 'Thoth is not configured for this session', 'could not authenticate', enforcer_transport_error, an extension attribute or verify script reporting untrusted or hook-failed, thoth hook doctor failures, managed versus user settings, key expiry, clock skew, drift after a Privileges session, or finding the decision behind a refusal. Gives a symptom-to-cause tree driven by real commands. Use when an administrator says a Mac or Linux machine is blocked, ungoverned, unhealthy or failing a compliance check after a Thoth rollout."
+description: "Diagnose a managed endpoint where Thoth or the Claude Code hook is not working: every tool call blocked, 'Thoth is not configured for this session', 'could not authenticate', enforcer_transport_error, an extension attribute or verify script reporting untrusted or hook-failed, thoth hook doctor failures and its reachability check, the shared trial runtime mode and its refusals, managed versus user settings, key expiry, clock skew, drift after a Privileges session, or finding the decision behind a refusal. Gives a symptom-to-cause tree driven by real commands. Use when an administrator says a Mac or Linux machine is blocked, ungoverned, unhealthy or failing a compliance check after a Thoth rollout."
 license: Apache-2.0
 metadata:
   author: Aten Security
@@ -43,6 +43,8 @@ Every block is exit code 2 with a reason on stderr. Match the text.
 | `Thoth is not configured for this session: set THOTH_TENANT_ID and THOTH_USER_ID (an email address)` | Tenant id or user id missing in Claude Code's environment. The hook reads both **only** from its environment or `--tenant-id` and `--user-id`. | Tenant id comes from managed settings `env`; the email from the user's `~/.claude/settings.json` `env`. Check the keys exist (`python3 -c "import json;print(json.load(open('FILE')).get('env',{}).keys())"`), never the values of a key file. |
 | `Thoth could not authenticate (missing runtime credential ...)` | No usable credential. Order: session token (`THOTH_AUTH_TOKEN_FILE` or the default session file), then `THOTH_API_KEY`, `THOTH_API_KEY_FILE`, `~/.thoth/proxy_api_key.json`. | `ls -l ~/.thoth/proxy_api_key.json` (owner the user, `-rw-------`; folder `drwx------`). Missing: the delivery policy has not run or exited 40, 41 or 43. Expired or revoked key: section 6. |
 | `Thoth could not get a decision from the enforcer (enforcer_transport_error)` | The hook could not reach, or could not trust, the decision service. | Section 3. Do this before suspecting the key. |
+| `shared runtime not allowed: ...` (thoth 0.4.2 or later, hook installed with `--runtime shared`) | The machine may not use the shared runtime: a trust bundle for the tenant is on it (a customer stack's machine), the file where a bundle would be cannot be read, the administrator's `hook-policy.json` does not allow the default domain, or the tenant id is not one DNS label. | Section 3A. Do not delete a trust bundle to make this go away: it means the machine belongs to a customer stack, so install the hook without `--runtime shared`. |
+| One of the shared-runtime refusals in the table in section 3A (`this agent is not registered ...`, `your workspace's evaluation period has ended`, `the shared runtime has no active evaluation workspace`, `governed actions are paused for a billing reason`, `the API key does not cover this agent`) | The shared runtime answered and refused the call. Not a network fault. | Section 3A. |
 | A policy reason, or a held-action message with a hold token | A real decision, not a fault. | `thoth-troubleshoot`; read it in section 7. |
 | Reason `deny_secret_store_path` | The hook's fixed list of secret-store paths (for example `~/.ssh`, cloud credential files) was named by the call. | Expected. It is not tunable per tenant. |
 | A request-too-large message (HTTP 413, or over 4 MiB) | The call was larger than the enforcer accepts. | Shorten the command; do not split it to evade a rule. |
@@ -51,17 +53,43 @@ Every block is exit code 2 with a reason on stderr. Match the text.
 
 ## 3. `enforcer_transport_error` with a correct key
 
-The hook asks `https://enforce.<tenant>.<apex domain>` and cannot be pointed elsewhere (`THOTH_ENFORCER_URL` is
-ignored). Test the name first:
+**Thoth 0.4.2 or later: ask the hook itself.** `thoth hook doctor` checks that the hook can reach its enforcer, and
+`thoth hook install claude-code` runs the same check before it writes anything. Neither reads or sends a credential;
+each resolves the name and completes a TLS handshake. Run `thoth hook doctor` in the project, or wherever Claude Code
+runs, with `THOTH_TENANT_ID` set (or present in the `env` block of the settings file that holds the hook, which is where
+the enterprise kit puts it). Read the lines it prints:
+
+| Doctor says | Meaning | Next step |
+| --- | --- | --- |
+| `runtime: dedicated (default)` or `runtime: shared` | Which runtime the installed hook uses (`--runtime` in its `args`). `runtime: not usable (see the PROBLEM above)` means the flag is duplicated, has no value or is not `shared` or `dedicated`: the hook refuses every call. | Reinstall with the runtime you mean (see `thoth-deploy-fleet`, section 1). |
+| `enforcer reachable: <host> completed a TLS handshake (no credential was sent)` | A dedicated or customer-hosted hook can reach its enforcer name. | The cause is elsewhere: key, identity, pin or policy. Go on to the rest of this skill. |
+| `shared runtime reachable: api.atensecurity.com completed a TLS handshake (no credential was sent)` | A shared-runtime hook can reach the shared host. | Check the refusal table in section 3A. |
+| `PROBLEM: the enforcer host <host> does not resolve from this machine`, with advice | The hook would block every call. On the default apex the advice says the workspace may be on the shared trial or self-serve runtime, and points to `--runtime shared`, the SDK or the MCP proxy. On a customer apex it says the zone is private DNS: check the VPN or resolver and that `THOTH_TENANT_ID` is the tenant's DNS label. | Follow the advice that matches the stack. Do not edit the apex or tenant to make a name resolve. |
+| `PROBLEM: <host> resolves but cannot be reached (...)` | DNS works but the TLS handshake failed or did not verify. The hook uses no proxy. | Firewall, VPN, TLS inspection or a filtering resolver. Check the network path to that host. |
+| `PROBLEM: the shared runtime host api.atensecurity.com does not resolve ...` | A shared-runtime hook cannot resolve the shared host. | DNS, a VPN, or a resolver that blocks `atensecurity.com`. |
+| `note: THOTH_TENANT_ID is not set in this shell or in this file's env block ...` | Nothing was checked. | Set the tenant id where you run it, or fix the `env` block. |
+
+`thoth hook doctor` exits **1** when it prints any `PROBLEM` line and 0 otherwise, so a script or a compliance check
+can rely on it. `thoth hook install claude-code` **refuses with exit 1 and writes nothing** when the host does not
+resolve (`not installing the hook: a hook that cannot reach its enforcer blocks every tool call, which is worse than
+none`); if the name resolves but the handshake fails it writes the hook and warns. With `--print` it only warns. A real
+tool call that fails with `enforcer_transport_error` ends with "Run `thoth hook doctor` ...".
+
+**`--skip-reachability-check`** (on `install`) writes the hook anyway. Use it only when the machine genuinely cannot
+reach the host *yet* and will before anyone uses Claude Code: an image being built, or a laptop provisioned off the
+customer's network. Run `thoth hook doctor` afterwards. **Do not use it** to get past a name that does not resolve on a
+machine that is in use, to hide a wrong tenant id or apex, or because install "refused": the refusal is the hook
+telling you every tool call would block. Ask the person before suggesting it.
+
+**Thoth 0.4.1 or earlier (no doctor check), and as a fallback:** test the name by hand.
 
 ```bash
 dig +short enforce.<tenant>.<apex>
 ```
 
-- **Empty on a shared or trial workspace**: expected. No such name exists there, and the hook cannot reach those
-  workspaces at all. The hook works only against a customer-hosted or dedicated stack. Decisions for a trial go
-  through an SDK or the MCP proxy (`thoth-deploy-fleet`, `references/governing-agents.md`). Say this plainly; do not
-  keep debugging the key.
+- **Empty on a shared or trial workspace**: expected on 0.4.1 or earlier. No such name exists there, and those
+  versions cannot reach those workspaces at all; decisions for a trial go through an SDK or the MCP proxy
+  (`thoth-deploy-fleet`, `references/governing-agents.md`). Thoth 0.4.2 or later adds `--runtime shared` (section 3A).
 - **Empty on a customer-hosted stack**: it is private DNS. Check the VPN or resolver the machine uses and ask the
   network team whether the zone is delegated to that resolver.
 - **Resolves, still fails**: `thoth hook verify-endpoint --tenant-id <tenant> --apex-domain <apex> --trust-bundle
@@ -69,6 +97,18 @@ dig +short enforce.<tenant>.<apex>
   A pin mismatch aborts the TLS handshake and the message names the key problem, not "unreachable". A custom apex
   needs the Aten-signed bundle for that tenant; a missing, expired or wrong-tenant bundle blocks every call.
 - **Timeout**: the hook waits `THOTH_HOOK_TIMEOUT_MS` (default 4000, at most 8000). A slow link can exceed it.
+
+## 3A. The shared runtime (thoth 0.4.2 or later)
+
+A hook installed with `thoth hook install claude-code --runtime shared` asks `https://api.atensecurity.com` (fixed,
+no fallback) and is for a workspace on the shared trial or self-serve runtime. `doctor` reports `runtime: shared` and
+whether this machine may use it. A refusal from the runtime blocks the call (exit 2) with fixed wording: **register the
+agent first**, the evaluation period has ended, no active evaluation workspace for the tenant (often a dedicated stack
+installed with `--runtime shared` by mistake), governed actions paused for a billing reason, or the API key does not
+cover this agent. `shared runtime not allowed: ...` means a customer trust bundle, an unreadable bundle file, an
+admin policy that closes the default domain, or a tenant that is not one DNS label. No device identity is sent, so
+per-device quarantine does not apply. Load `references/shared-runtime.md` for the full table of messages, reason codes,
+causes and fixes. It has not been run by Aten against a live shared workspace as of this skill's release; say so.
 
 ## 4. The verify script and extension attribute
 
@@ -131,6 +171,11 @@ configuration profile reads `hook=failed`: use the file route (one managed sourc
   user's `settings.json` aside and record its checksum, add one `env` key and a hook that only writes its
   environment to a file, run `claude -p` in a throwaway folder, then restore the copy and confirm the checksum.
   Ask first; never leave the test hook behind.
+- **A changed or removed `env` value and a running Claude Code.** Observed on Claude Code 2.1.323 on 5 December 2026,
+  after the test above: a value added to `~/.claude/settings.json` `env` reached the running session's environment
+  when the file reloaded, and was **still there after the file was restored**. Treat a removal or correction of
+  `THOTH_USER_ID` (or the tenant id) as taking effect only after Claude Code restarts. Say "observed", name the
+  version, and tell the person to restart Claude Code after a change to the identity or tenant value.
 - Unmanaged hooks and `disableAllHooks` are detected by the doctor, not prevented.
 
 ## 6. Keys, expiry and clocks
@@ -163,6 +208,6 @@ factor changes it. To stop one session: `thothctl investigate isolate --session-
 ## 8. Escalate with a clean report
 
 Send: `thoth --version`, `claude --version`, OS and CPU, the exact hook message, the verify exit code and the
-extension attribute line, the output of `dig +short enforce.<tenant>.<apex>`, and the decision's correlation ID.
+extension attribute line, the output of `thoth hook doctor` (on 0.4.1 or earlier, `dig +short enforce.<tenant>.<apex>`), and the decision's correlation ID.
 Remove keys, hold tokens, email addresses and tool arguments first. Contact support@atensecurity.com or the shared
 support channel.
