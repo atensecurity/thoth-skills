@@ -83,6 +83,13 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
    shows what Thoth would decide for one call, and which rules matched,
    without running it. A simulation changes nothing, so it is safe to try
    against a real agent ID.
+   To see what a rule or overlay change would have decided over recent real
+   decisions, not one call, use `replay_policy_change` over MCP (admins) or
+   `thothctl governance policies replay --candidate-file <file>` (optionally
+   `--agent-id`, `--since`, `--until`, `--limit`). It is read-only and an
+   estimate, not a sign-off: it reports how many decisions would change, what
+   it could not evaluate and why, and what it does not model. An empty window
+   means nothing was captured, not zero changes.
 5. **Apply through a reviewed preview, never by editing state directly:**
    - Interactively: connect the Thoth configuration MCP server (see
      `thoth-configure`) and use `preview_tool_declaration`,

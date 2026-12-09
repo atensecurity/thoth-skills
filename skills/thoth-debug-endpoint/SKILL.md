@@ -46,6 +46,7 @@ Every block is exit code 2 with a reason on stderr. Match the text.
 | `shared runtime not allowed: ...` (thoth 0.4.2 or later, hook installed with `--runtime shared`) | The machine may not use the shared runtime: a trust bundle for the tenant is on it (a customer stack's machine), the file where a bundle would be cannot be read, the administrator's `hook-policy.json` does not allow the default domain, or the tenant id is not one DNS label. | Section 3A. Do not delete a trust bundle to make this go away: it means the machine belongs to a customer stack, so install the hook without `--runtime shared`. |
 | One of the shared-runtime refusals in the table in section 3A (`this agent is not registered ...`, `your workspace's evaluation period has ended`, `the shared runtime has no active evaluation workspace`, `governed actions are paused for a billing reason`, `the API key does not cover this agent`) | The shared runtime answered and refused the call. Not a network fault. | Section 3A. |
 | A policy reason, or a held-action message with a hold token | A real decision, not a fault. | `thoth-troubleshoot`; read it in section 7. |
+| `Authorization denied by runtime policy (identity_missing_fields)` | The call lacked part of its identity. Check `THOTH_USER_ID` is set (an email); a missing person still blocks an agent in observe. A missing scope alone no longer blocks or quarantines a new observe agent on platform v0.6.48 or later. | `thoth-troubleshoot`; lift a quarantine the old behaviour caused, then retry. |
 | Reason `deny_secret_store_path` | The hook's fixed list of secret-store paths (for example `~/.ssh`, cloud credential files) was named by the call. | Expected. It is not tunable per tenant. |
 | A request-too-large message (HTTP 413, or over 4 MiB) | The call was larger than the enforcer accepts. | Shorten the command; do not split it to evade a rule. |
 | The tool **ran** although Thoth should have decided | The hook failed **open**, or is not installed for this session. | Claude Code older than 2.1.295, a hook entry without `"onFailure": "block"`, a session started with `--settings`, or `disableAllHooks`. Run `thoth hook doctor`. |
@@ -204,6 +205,10 @@ From an AI client on the configuration MCP server: `list_decisions` (same filter
 server's recorded explanation. Quote it; do not reconstruct one. Refusals recorded while the action still ran mean
 the agent is in **observe**; `thothctl agents mode get --agent-id <AGENT_ID>` shows it. A person with a second
 factor changes it. To stop one session: `thothctl investigate isolate --session-id <ID>`; release it with `thothctl investigate release --session-id <ID>`.
+
+An agent's call count (`list_agents`, `get_agent`) can read 0, or its last-seen time stay old, for a hook agent on
+thoth 0.4.2, because a 0.4.2 hook records no events. Trust `list_decisions` and `get_observe_summary`: a new agent in
+observe shows every call as would-have-held until its tools are confirmed (`thoth-troubleshoot`).
 
 ## 8. Escalate with a clean report
 
