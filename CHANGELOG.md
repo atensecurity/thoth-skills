@@ -4,6 +4,20 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.1.19 - 2026-12-10
+
+No skill changed in this release. What changed is how you install them.
+
+- **One command for Claude Code and Codex.** The install script now sets the skills up for every agent it finds on your machine and says which it found. For Claude Code it runs the official plugin commands when the `claude` command is available, so updates keep working, and copies the skill folders when it is not. For Codex and other agents it copies them into `~/.agents/skills` as before. Choose yourself with `--agent claude`, `--agent codex` or `--agent all`.
+- **A release, checked before anything is written.** The script installs the latest released version instead of the `main` branch. Each release now carries the skills as one archive and a `checksums.txt`; the script compares the two and writes nothing when they differ. `--ref vX.Y.Z` installs a release you name, and `--track-main` is the explicit way to follow `main`, with no check.
+- **Read it before you run it.** Each release also carries the install script itself, listed in `checksums.txt`, so you can download it from a release, check it, read it and then run it. We recommend that for an Enterprise deployment. The README says what these checks cover and what they do not.
+- **Skills from an enterprise kit.** `--kit <path>` installs the public skills and any skills in the `skills/` folder of an enterprise deployment kit you were sent, in one run, after checking the kit against the SHA-256 you received and against the kit's own file list. `--kit-only` installs only the kit's. The script never downloads a kit. A kit with no skills is reported, not treated as an error.
+- **It says what it did, and removes only that.** The script prints each skill, where it came from and where it was written, and keeps a small list in the skills directory. `--uninstall` removes what is on that list and nothing else; `--uninstall --kit-only` removes only a kit's skills. `--dry-run` runs every check and writes nothing.
+- **Careful with your directories.** The script does not write through symbolic links, never asks for `sudo`, never runs what it downloads and never reads or prints a key.
+- **Windows.** The script does not run in PowerShell. The README gives the steps: the two `claude plugin` commands for Claude Code, and a download, a checksum comparison and a copy for Codex.
+
+Releases before 0.1.19 have no checksums and cannot be installed with the script. Install or update: `curl -fsSL https://raw.githubusercontent.com/atensecurity/thoth-skills/main/install.sh | sh`, or `claude plugin update thoth@atensecurity`. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.1.18 - 2026-12-10
 
 - **When a machine's key stops working.** Your agent recognises the Claude Code hook's new message, "this machine's Thoth key was not accepted", and the separate one for a key that is not accepted for one call. It tells you that the message cannot say whether the key expired or was revoked, that the call stays blocked until a new key is delivered, and where an admin reads which it was.

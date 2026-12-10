@@ -22,7 +22,137 @@ current as Thoth changes.
 
 ## Install
 
-### Claude Code
+Before you start onboarding: install the `thoth` CLI
+([release channels](https://docs.atensecurity.com/docs/deployments/release-channels)),
+install the skills with the command below, add the skills from your enterprise
+kit if you were sent one that has a `skills/` folder, then start a new session
+in your agent.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/atensecurity/thoth-skills/main/install.sh | sh
+```
+
+One script, for every agent it finds on your machine (it says which; choose
+with `--agent claude`, `--agent codex` or `--agent all`):
+
+- It installs the **latest release**, not a moving branch. It downloads the
+  release's archive and `checksums.txt` and writes nothing unless the archive's
+  SHA-256 is the one listed. `--ref vX.Y.Z` picks another release (0.1.19 or
+  later; earlier releases have no checksums).
+- **Claude Code**: when the `claude` command is on your `PATH`, it runs
+  `claude plugin marketplace add atensecurity/thoth-skills` and
+  `claude plugin install thoth@atensecurity` for you, so
+  `claude plugin update thoth@atensecurity` keeps working. When it is not, it
+  copies the checked skill folders into `~/.claude/skills`. It never does both;
+  `--claude-via copy` asks for the copy.
+- **Codex and other agents**: it copies the checked skill folders into
+  `~/.agents/skills`, where Codex loads them (restart Codex if they don't
+  appear).
+- It prints each skill, where it came from and where it was written. Run it
+  again to update. `--uninstall` removes what it recorded in
+  `.thoth-skills-installed`, and nothing else. `--dry-run` checks everything and
+  writes nothing.
+
+It needs `sh`, `curl` or `wget`, `tar`, and `sha256sum` or `shasum`. It never
+asks for `sudo`, never runs anything it downloaded, never reads or prints a
+key, writes only `thoth-*` folders, and does not write through symbolic links.
+Other options: `--project` (this repository only), `--dir <path>`,
+`--track-main` (the unreleased `main` branch, not verified). `sh install.sh
+--help` lists them. With the one-line form, pass options after `sh -s --`.
+
+### Check it before you run it
+
+The one-line form runs whatever that address serves at that moment. To read or
+check the script first, which we recommend for an Enterprise deployment,
+download it from a [release](https://github.com/atensecurity/thoth-skills/releases)
+and run it from the file:
+
+```bash
+V=vX.Y.Z   # the release you chose
+curl -fsSLO "https://github.com/atensecurity/thoth-skills/releases/download/$V/install.sh"
+curl -fsSLO "https://github.com/atensecurity/thoth-skills/releases/download/$V/checksums.txt"
+grep ' install.sh$' checksums.txt | shasum -a 256 -c -   # Linux: sha256sum -c -
+less install.sh
+sh install.sh --ref "$V"
+```
+
+`--ref` installs exactly that release for every agent and pins Claude Code's
+marketplace to it.
+
+What the checks cover, and what they don't:
+
+- `checksums.txt` is published with the release, beside the files it lists. It
+  catches a damaged, cut-off or swapped download. It cannot catch a release
+  that was changed at GitHub itself: you are trusting GitHub, HTTPS and Aten's
+  control of this repository. Each release is a signed tag made by Aten's
+  release automation, which GitHub shows as Verified on the
+  [tags page](https://github.com/atensecurity/thoth-skills/tags).
+- The one-line form does not check the script; it checks what the script
+  downloads.
+- When Claude Code installs the plugin, Claude Code fetches this repository
+  itself and the script's checksum does not cover that. Without `--ref` it
+  follows the `main` branch. Use `--ref` to pin it, or `--claude-via copy` for
+  a copy checked against `checksums.txt`.
+- Skills are instructions your agent follows. Read them as you would read code
+  you are about to run: they are the Markdown files under [`skills/`](skills).
+
+### Skills from an enterprise kit
+
+Enterprise customers receive an enterprise deployment kit from Aten, with its
+SHA-256 sent separately. The script never downloads a kit and takes no address
+for one. Give it the file you were sent:
+
+```bash
+sh install.sh --kit ./thoth-enterprise-kit.zip --kit-sha256 <the value Aten sent you separately>
+```
+
+One run installs the public skills and the skills in the kit's `skills/`
+folder, for every agent selected, and prints one list of what came from where.
+
+- The kit is checked first: the archive against the SHA-256 you pass (and the
+  `.sha256` file beside it, when there is one), then every file against the
+  kit's own list, `KIT_FILES.sha256`. If anything differs, nothing is
+  installed. Only files on that list are copied. Opening the archive needs
+  `unzip`.
+- `--kit ./thoth-enterprise-kit` takes the unpacked folder. It is checked
+  against `KIT_FILES.sha256`; compare the archive's SHA-256 yourself before you
+  unpack it. `--kit-sha256` is refused with a folder.
+- A kit without a `skills/` folder installs nothing extra: the script says
+  "This kit carries no skills" and carries on.
+- `--kit-only` installs only the kit's skills and downloads nothing.
+- If the kit and the public skills carry a skill with the same name, the
+  script stops and writes nothing.
+- For Claude Code, the kit's skills are copied into `~/.claude/skills` even
+  when the public skills are the plugin: a kit is private and cannot come from
+  a marketplace.
+- `sh install.sh --uninstall --kit-only` removes only the kit's skills.
+
+Do not publish a kit's skills or commit them to a public repository.
+
+### Windows
+
+The script is POSIX `sh` and does not run in PowerShell. In WSL, use it as on
+Linux. In PowerShell, for Claude Code run the two `claude plugin` commands
+under "Claude Code, by hand" below. For Codex and other agents:
+
+```powershell
+$v = "X.Y.Z"   # the release you chose, without the v
+$base = "https://github.com/atensecurity/thoth-skills/releases/download/v$v"
+Invoke-WebRequest "$base/thoth-skills-$v.tar.gz" -OutFile "thoth-skills-$v.tar.gz"
+Invoke-WebRequest "$base/checksums.txt" -OutFile "checksums.txt"
+(Get-FileHash "thoth-skills-$v.tar.gz" -Algorithm SHA256).Hash.ToLower()
+Select-String "thoth-skills-$v.tar.gz" checksums.txt   # the two values must be identical; stop if they are not
+tar -xzf "thoth-skills-$v.tar.gz"
+New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
+Copy-Item -Recurse -Force "thoth-skills-$v\skills\thoth-*" "$HOME\.agents\skills\"
+```
+
+For a kit: compare `(Get-FileHash thoth-enterprise-kit.zip -Algorithm
+SHA256).Hash.ToLower()` with the value Aten sent you, unpack it with
+`Expand-Archive`, and copy each `skills\thoth-*` folder into
+`$HOME\.agents\skills` (Codex) or `$HOME\.claude\skills` (Claude Code).
+
+### Claude Code, by hand
 
 ```bash
 claude plugin marketplace add atensecurity/thoth-skills
@@ -32,24 +162,12 @@ claude plugin install thoth@atensecurity
 Or, inside a session: `/plugin install thoth --marketplace atensecurity/thoth-skills`.
 Update with `claude plugin update thoth@atensecurity`.
 
-### Codex
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/atensecurity/thoth-skills/main/install.sh | sh
-```
-
-This installs the skills into `~/.agents/skills`, where Codex loads them
-automatically (restart Codex if they don't appear). Run it again to update.
-Options: `--project` installs into `./.agents/skills` for one repository,
-`--ref <tag>` installs a specific release, and `--uninstall` removes them. To
-read the script first, open
-[`install.sh`](https://github.com/atensecurity/thoth-skills/blob/main/install.sh).
-
 A Codex plugin listing is pending OpenAI's review; until then, use the script.
 
 ### Other agents
 
-Copy the folders under `skills/` into your agent's skills directory, for
+Download a release archive, compare it with `checksums.txt`, and copy the
+`thoth-*` folders under `skills/` into your agent's skills directory, for
 example `.agents/skills/` in a repository (shared with your team) or
 `~/.agents/skills/` for yourself.
 
