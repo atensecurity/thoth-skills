@@ -124,6 +124,12 @@ detailed script; the order is:
 Do not deliver the hook as a `.mobileconfig` profile: `thoth hook doctor` reads settings files and reports
 `hook=failed` for profile-configured Macs. Use one managed source per machine.
 
+**Local scan (thoth 0.4.3 or later).** The hook no longer reads `THOTH_DATA_HANDLING_LOCAL_SCAN`. Its local scan of
+withheld tool arguments is on unless the hook's own arguments say off: `thoth hook install claude-code
+--data-handling-local-scan off` writes the flag, and a managed settings file can carry it. `"require_local_scan": true`
+in the hook policy file requires the scan. `thoth hook doctor` prints the effective setting and where it comes from.
+Turn the scan off only when the user asks for it.
+
 **Privileges (temporary admin).** A user in a temporary admin session can edit root-owned files. The controls are
 corrective and detective: the daily re-run restores the files and the extension attribute shows the drift.
 

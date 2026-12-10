@@ -75,7 +75,8 @@ export THOTH_FAIL_OPEN=false
 - **Identity comes from the application.** Set `user_id` / `userId` /
   `UserID` from the identity your application authenticated, never from
   model output. Use a distinct session ID per request or job; don't share one
-  process-wide session across users.
+  process-wide session across users. A client that names no user is recorded
+  as the user `system` (Go SDK 0.1.25 or later, as Python and TypeScript do).
 - **`STEP_UP` pauses.** Let the SDK's approval flow resolve. Do not run the
   callback while a hold is pending, or after denial, expiry or an error.
 - **Two kinds of observe.** The Python SDK's local observe mode bypasses the
@@ -84,7 +85,9 @@ export THOTH_FAIL_OPEN=false
   `preview_enforcement_mode`, `thothctl agents mode set` or
   `thoth_agent_enforcement`) is different: in `observe` Thoth evaluates and
   records every action and lets it run, which is the safe way to roll an
-  agent out. Switch to `enforce` once the decisions look right.
+  agent out, and a new agent is recorded and allowed on its first call
+  (reason `observe_mode`). An organisation floor can force `enforce`; see
+  `thoth-policies`. Switch to `enforce` once the decisions look right.
 - Keep secrets and unnecessary personal data out of tool arguments, results
   and metadata.
 

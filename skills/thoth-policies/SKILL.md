@@ -51,6 +51,26 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
   `thothctl agents observe-summary --agent-id <id>` shows what enforcing would
   have held or denied and whether the agent is ready; it never switches the
   agent, and the switch is the user's decision.
+- **A new agent in `observe` is recorded and allowed on its first call**, even
+  before it has a declared scope or a policy of its own; the decision's reason is
+  `observe_mode` and `get_observe_summary` counts what enforcing would have held.
+  A call missing who is acting, which agent it is or which session it belongs to
+  is still refused. Switching to `enforce` stays the person's choice.
+- **Organisation floor.** An org admin can require every agent to enforce.
+  With the floor on, an agent stored as `observe` runs in `enforce` anyway,
+  and registering an agent in `observe`, or switching one to it, is refused
+  with `below_org_floor`, unless a dated exception naming that agent is
+  approved. An exception lasts at most 30 days and only a signed-in org admin
+  with a recent second factor makes it. Read it with `get_org_floor` (admins),
+  `thothctl org floor get`, or `get_effective_settings` and
+  `thothctl agents effective <agent>` for one agent's real mode and what decided
+  it. Turn it on with `preview_org_floor`, `thothctl org floor set --mode enforce`
+  (needs `--yes` when agents in observe would start enforcing) or Terraform and
+  Pulumi `thoth_org_floor`; a key may turn it on, but lowering or removing it
+  needs a signed-in org admin. The floor is the mode only: `thoth_org_floor`,
+  MCP and `thothctl` cannot declare, change or lengthen an exception (planned,
+  not available), and there is no delegation to teams. A trial workspace may set
+  the floor.
 - **Exceptions.** When an action is blocked for a good reason, the user
   requests an exception; a person reviews it. Approval gives a temporary
   override and drafts a permanent policy change, which an admin then applies
@@ -67,10 +87,20 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
    choose the more restrictive class and say why. `thothctl tools list` shows
    each tool with its status and Thoth's suggested decision, and
    `thothctl tools recommend` adds advisory classes, a decision and the reasons,
-   from names, schemas and observed decisions. It is a suggestion, never a
-   declaration: `--apply-classes --tool <name>` declares one tool through the same
-   admin and recent-second-factor checks as `tools confirm`, and only with the
-   user's say-so.
+   from names, schemas and observed decisions. Thoth also remembers its
+   recommendations as proposals: `list_proposals` and `get_proposal` over MCP, or
+   `thothctl proposals list|show`, and the read-only Terraform data sources
+   `thoth_proposals` and `thoth_tool_class_recommendations`. A proposal says what a
+   tool did (every call only read, or something more happened), never that it is
+   safe. Accept is a preview of a tool declaration (`preview_proposal_decision`, or
+   `thothctl proposals accept <id>`), committed only after a signed-in admin
+   confirms it with a recent second factor; it may add classes, never drop one.
+   Decline and snooze (`thothctl proposals decline|snooze`) need the same signed-in
+   admin, and an API key can never accept, decline or snooze. At most 3 open
+   proposals per agent and 10 per workspace are shown; `--include-queued` lists the
+   rest. Say to the user it is a suggestion; never accept one for them.
+   `thothctl tools recommend --apply-classes --tool <name>` declares one tool through the
+   same admin and recent-second-factor checks as `tools confirm`, and only with the user's say-so.
 3. **Pick a profile.** Match the agent's job (coding, finance operations,
    customer support) or stay on `safe-default`. Explain which named rules
    would apply to which tools, and which tools would step up because they are
@@ -125,12 +155,44 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
      the policy text), then `approve` with the content hash `show` printed, or
      `reject`. A change that moved since you read it is refused. Show the user the
      policy and let them approve; never approve a held change on their behalf.
+     `thothctl governance bundle-changes approve <id>` needs `--content-hash` and `--yes` or a typed confirmation (`--allow-remote-source` only for
+     a publish that arrives without policy text, which you cannot read). The
+     person who owns the key that made the change cannot approve it unless an org
+     admin has turned on the audited `policy_rule_self_approval = allow` setting.
+     A change waits 14 days, then expires. Keys are refused, and over MCP and
+     Terraform there is no approval: use `thothctl`. Without a second factor, as on a
+     keyless stack, a fresh sign-in is asked for instead.
 
      Run a plan and have the user review it before applying.
 6. **Verify.** Run the agent (see `thoth-govern-agent`) and check that one
    expected `ALLOW`, one `STEP_UP` and one `BLOCK` (shown as `DENY` in the
    dashboard and `thothctl`) appear in decision history with the reasons you
    predicted. In observe mode the refusals are recorded but the actions ran.
+
+## Holds and approvals
+
+- A held call whose preview was shortened shows its start, its end and the part
+  that caused the hold, with a count of what is left out. Read it in full before
+  approving: `thothctl approvals get --approval-id <id> --full` prints the call and a
+  digest, and `thothctl approvals resolve --decision approve` asks you to type the
+  start of that digest (or pass `--reviewed-digest`). The dashboard keeps Approve
+  off until the full call is open, and Slack offers no Approve for a call it cannot
+  show in full. A call too long to read even in full can only be denied. Never
+  approve for the user and never approve a call you have not shown them.
+- The person who raised a hold cannot approve it. Thoth compares the approver's
+  verified email as well as account ids with the hold's user, a machine hook's
+  `THOTH_USER_ID` and the agent owner's email, and says someone else must approve.
+  With default settings, an approver whose email Thoth cannot verify cannot approve
+  a hold raised under an email. This is separation of duties on a label: a person
+  can change `THOTH_USER_ID`, so it is not proof of who someone is.
+- The Claude Code hook labels a call that writes to a place that runs code later
+  (a git hook, shell start-up file, MCP or hook configuration, CI workflow) as
+  `persistence_write`, and the enforcer holds it (reason `persistence_write_step_up`;
+  in observe it is recorded as would-have-held). Needs thoth 0.4.3 and platform
+  v0.6.50 or later. This is best effort, not containment: it reads one call's text,
+  cannot see links, aliases, scripts or files an earlier call made, a place it does
+  not name is not held, and on Windows it does less (a PowerShell call never gets it).
+  Read Known limits in the thoth 0.4.3 release notes before relying on it.
 
 ## Plan differences
 
