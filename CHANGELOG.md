@@ -4,6 +4,18 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.1.18 - 2026-12-10
+
+- **When a machine's key stops working.** Your agent recognises the Claude Code hook's new message, "this machine's Thoth key was not accepted", and the separate one for a key that is not accepted for one call. It tells you that the message cannot say whether the key expired or was revoked, that the call stays blocked until a new key is delivered, and where an admin reads which it was.
+- **See an expiry coming.** The skills read the `key:` line of `thoth hook doctor`, which now fails for an expired or refused key, and the days left that `thothctl api-keys list` shows for each key.
+- **Key expiry across a fleet.** The rollout skill records the key's expiry date in the Jamf key package, and the debugging skill reads the new `key=` field and the statuses `key-expiring`, `key-expired` and `key-rejected` (exit codes 16, 17 and 18) from the verify scripts and the Jamf extension attribute. Aten has checked these with automated tests and has not yet run them on a Mac enrolled in a device management tool; the skills say so.
+- **Version numbers that mean what they say.** Thoth reports a device's proxy version only when the device, your device management tool or an admin stated it. A device synced from Jamf or Intune reads as unknown until the proxy on it reports a version, and your agent no longer calls an unknown version up to date.
+- **Fleet rollouts are records.** A rollout records the version a fleet should reach. Thoth does not install software on devices: your device management tool does.
+- **Who created a key.** An admin's key list says who created each key, by user ID or key ID and never by email.
+- **How an unverified approver is treated.** A signed-in admin can read whether an approver whose email Thoth cannot verify is refused or allowed on their workspace.
+
+The key messages, the `key:` line and the days left need `thoth` and `thothctl` 0.4.4 or later. The version sources, the key's creator and the approver read need platform v0.6.51 or later; a stack you host has them once it runs that release. Update: `claude plugin update thoth@atensecurity`, or rerun the Codex install script. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.1.17 - 2026-12-10
 
 Everything since 0.1.15, including the changes prepared as 0.1.16.

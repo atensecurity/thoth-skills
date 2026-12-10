@@ -1,6 +1,6 @@
 ---
 name: thoth-debug-endpoint
-description: "Diagnose a managed endpoint where Thoth or the Claude Code hook is not working: every tool call blocked, 'Thoth is not configured for this session', 'could not authenticate', enforcer_transport_error, an extension attribute or verify script reporting untrusted or hook-failed, thoth hook doctor failures and its reachability check, the shared trial runtime mode and its refusals, managed versus user settings, key expiry, clock skew, drift after a Privileges session, or finding the decision behind a refusal. Gives a symptom-to-cause tree driven by real commands. Use when an administrator says a Mac or Linux machine is blocked, ungoverned, unhealthy or failing a compliance check after a Thoth rollout."
+description: "Diagnose a managed endpoint where Thoth or the Claude Code hook is not working: every tool call blocked, 'Thoth is not configured for this session', 'could not authenticate', 'this machine's Thoth key was not accepted', enforcer_transport_error, an extension attribute or verify script reporting untrusted, hook-failed, key-expiring, key-expired or key-rejected, thoth hook doctor failures and its reachability check, the shared trial runtime mode and its refusals, managed versus user settings, key expiry, clock skew, drift after a Privileges session, or finding the decision behind a refusal. Gives a symptom-to-cause tree driven by real commands. Use when an administrator says a Mac or Linux machine is blocked, ungoverned, unhealthy or failing a compliance check after a Thoth rollout."
 license: Apache-2.0
 metadata:
   author: Aten Security
@@ -42,6 +42,7 @@ Every block is exit code 2 with a reason on stderr. Match the text.
 | --- | --- | --- |
 | `Thoth is not configured for this session: set THOTH_TENANT_ID and THOTH_USER_ID (an email address)` | Tenant id or user id missing in Claude Code's environment. The hook reads both **only** from its environment or `--tenant-id` and `--user-id`. | Tenant id comes from managed settings `env`; the email from the user's `~/.claude/settings.json` `env`. Check the keys exist (`python3 -c "import json;print(json.load(open('FILE')).get('env',{}).keys())"`), never the values of a key file. |
 | `Thoth could not authenticate (missing runtime credential ...)` | No usable credential. Order: session token (`THOTH_AUTH_TOKEN_FILE` or the default session file), then `THOTH_API_KEY`, `THOTH_API_KEY_FILE`, `~/.thoth/proxy_api_key.json`. | `ls -l ~/.thoth/proxy_api_key.json` (owner the user, `-rw-------`; folder `drwx------`). Missing: the delivery policy has not run or exited 40, 41 or 43. Expired or revoked key: section 6. |
+| `this machine's Thoth key was not accepted (it may have expired or been revoked), so the call was not run ...`, or `this machine's Thoth key was not accepted for this call ...` (thoth 0.4.4 or later; with a sign-in the text says `Thoth sign-in`) | Thoth refused the credential. The first message is the same for an expired, a revoked and an unknown key, because Thoth answers all three alike; the hook adds the expiry date only when the date was delivered with the key. "For this call" means the key was not accepted for this agent or workspace. The decision is recorded with the reason `enforcer_credential_rejected` (401) or `enforcer_credential_not_authorized` (403). Thoth 0.4.3 or earlier shows the same fault as `Thoth could not get a decision from the enforcer (enforcer_http_error)`. | Section 6. Every call stays blocked until an admin delivers a new key (or the person signs in again). Nothing lets the call through, and do not look for a way to. |
 | `Thoth could not get a decision from the enforcer (enforcer_transport_error)` | The hook could not reach, or could not trust, the decision service. | Section 3. Do this before suspecting the key. |
 | `shared runtime not allowed: ...` (thoth 0.4.2 or later, hook installed with `--runtime shared`) | The machine may not use the shared runtime: a trust bundle for the tenant is on it (a customer stack's machine), the file where a bundle would be cannot be read, the administrator's `hook-policy.json` does not allow the default domain, or the tenant id is not one DNS label. | Section 3A. Do not delete a trust bundle to make this go away: it means the machine belongs to a customer stack, so install the hook without `--runtime shared`. |
 | One of the shared-runtime refusals in the table in section 3A (`this agent is not registered ...`, `your workspace's evaluation period has ended`, `the shared runtime has no active evaluation workspace`, `governed actions are paused for a billing reason`, `the API key does not cover this agent`) | The shared runtime answered and refused the call. Not a network fault. | Section 3A. |
@@ -69,9 +70,10 @@ the enterprise kit puts it). Read the lines it prints:
 | `PROBLEM: <host> resolves but cannot be reached (...)` | DNS works but the TLS handshake failed or did not verify. The hook uses no proxy. | Firewall, VPN, TLS inspection or a filtering resolver. Check the network path to that host. |
 | `PROBLEM: the shared runtime host api.atensecurity.com does not resolve ...` | A shared-runtime hook cannot resolve the shared host. | DNS, a VPN, or a resolver that blocks `atensecurity.com`. |
 | `note: THOTH_TENANT_ID is not set in this shell or in this file's env block ...` | Nothing was checked. | Set the tenant id where you run it, or fix the `env` block. |
+| A `key:` line (thoth 0.4.4 or later): `key: expires on <date> ...`, `key: WARNING: this machine's key expires in ...`, `key: PROBLEM: this machine's key expired on ...`, `key: PROBLEM: Thoth did not accept this machine's key when the hook last asked ...`, or `key: no expiry date is recorded ...` | What this machine has recorded about its key. The doctor sends no credential, so it cannot confirm that a key Thoth has not yet refused is still good; a key delivered without its expiry date reads "no expiry date is recorded" until Thoth warns or refuses. | WARNING (14 days or fewer) still passes: replace the key soon. PROBLEM fails the doctor (exit 1): section 6. |
 
-`thoth hook doctor` exits **1** when it prints any `PROBLEM` line and 0 otherwise, so a script or a compliance check
-can rely on it. `thoth hook install claude-code` **refuses with exit 1 and writes nothing** when the host does not
+`thoth hook doctor` exits **1** when it prints any `PROBLEM` line (from 0.4.4 that includes an expired or refused
+key, where 0.4.3 exited 0) and 0 otherwise, so a script or a compliance check can rely on it. `thoth hook install claude-code` **refuses with exit 1 and writes nothing** when the host does not
 resolve (`not installing the hook: a hook that cannot reach its enforcer blocks every tool call, which is worse than
 none`); if the name resolves but the handshake fails it writes the hook and warns. With `--print` it only warns. A real
 tool call that fails with `enforcer_transport_error` ends with "Run `thoth hook doctor` ...".
@@ -124,6 +126,7 @@ one line and an exit code. The Jamf extension attribute reports the same as `sta
 | 13 | `unhealthy` | `thoth health --json` failed or `healthy` is false; run `thoth doctor --json` |
 | 14 | `hook-failed` | `thoth hook doctor` did not pass. Expected on a Mac with no Claude Code: the doctor runs `claude --version` |
 | 15 | `untrusted` | A binary, or a folder above it, is not root-owned or is writable by group or others |
+| 16 / 17 / 18 | `key-expiring` / `key-expired` / `key-rejected` | The kit that accompanies thoth 0.4.4. 16: the key still works and expires within 14 days (`--key-warn-days`); replace it soon, and decide how your MDM shows an exit code that is not 0. 17: the expiry date delivered with the key has passed. 18: Thoth refused the key at that user's hook's last call (expired or revoked; needs thoth 0.4.4 on the machine, and `--user`). For 17 and 18 every tool call is blocked until the key is replaced: section 6. The line also carries `key=ok|expiring|expired|rejected|unknown`; `unknown` means no expiry date came with the key, and it verifies as before. With thoth 0.4.3 and the earlier kit a machine whose key has expired reads `ok` |
 | 2 | | Usage error in the call |
 
 **Exit 15 on an Intel Mac with Homebrew is expected.** Homebrew makes `/usr/local/bin` owned by the user with mode
@@ -181,10 +184,10 @@ configuration profile reads `hook=failed`: use the file route (one managed sourc
 
 ## 6. Keys, expiry and clocks
 
-- A key has an expiry (default 90 days; pilots use short ones). `thothctl api-keys list` shows keys and their scope.
-  Expired, revoked or out-of-scope keys give 401 or 403 and "could not authenticate". A key must carry
-  `--permission execute`; an `--agent-id` key only works for its own agent id.
-- To rotate: create the new key, ship a key package with a higher version, let install and delivery copy it, then
+- A key has an expiry (default 90 days, a year at most) and cannot be extended. `thothctl api-keys list` shows each key's scope, `status` and `expires_at`; thothctl 0.4.4 or later adds `days_left` and marks a key with 14 days or fewer (a script must pass `--json`: the plain output is now a readable block, not JSON). On platform v0.6.51 or later an admin's list also says who created each key (`created_by`, `created_by_kind`).
+  An expired, revoked or unknown key is refused with 401, and a key that does not cover the agent with 403. Thoth 0.4.4 or later names the key in the block message (section 2); 0.4.3 or earlier says "could not get a decision from the enforcer", not "could not authenticate", which means no credential was found. A key must carry
+  `--permission execute`; an `--agent-id` key only works for its own agent id. These checks are covered by automated tests; Aten has not yet run them on a Mac enrolled in an MDM with a real expired key, so say so.
+- To rotate: create the new key, ship a key package with a higher version (and its `--expires-at`), let install and delivery copy it, then
   `thothctl api-keys revoke` the old one. If a leak is suspected, revoke first. A person with a second factor runs
   these; you prepare the commands.
 - **Clock skew**: sign-in sessions and held-action approvals check expiry and sign-in time against the machine's
@@ -212,7 +215,6 @@ observe shows every call as would-have-held until its tools are confirmed (`thot
 
 ## 8. Escalate with a clean report
 
-Send: `thoth --version`, `claude --version`, OS and CPU, the exact hook message, the verify exit code and the
-extension attribute line, the output of `thoth hook doctor` (on 0.4.1 or earlier, `dig +short enforce.<tenant>.<apex>`), and the decision's correlation ID.
+Send: `thoth --version`, `claude --version`, OS and CPU, the exact hook message, the verify exit code and the extension attribute line (with its `key=` field), the output of `thoth hook doctor` with its `key:` line (on 0.4.1 or earlier, `dig +short enforce.<tenant>.<apex>`), and the decision's correlation ID.
 Remove keys, hold tokens, email addresses and tool arguments first. Contact support@atensecurity.com or the shared
 support channel.

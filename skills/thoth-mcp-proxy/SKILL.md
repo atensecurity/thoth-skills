@@ -67,6 +67,16 @@ endpoint can be turned off entirely only with Terraform or `thothctl`, never
 over MCP. A quarantined endpoint has every tool call refused until the
 quarantine is lifted.
 
+A rollout (`thothctl fleets deploy`, `preview_fleet`) is a record of the
+version a fleet should reach. Thoth does not install software on devices:
+your MDM does, and the record is not updated as devices change. Thoth reports
+a device's proxy version only when something stated it (`proxy_version_source`:
+`self_report`, `mdm` or `declared`). A device synced from Jamf or Intune, or
+one that only runs the Claude Code hook, reads as unknown until the proxy on
+it reports a version. On platform v0.6.51 or later `thothctl endpoints stats`
+counts every endpoint once as `proxy_up_to_date`, `proxy_outdated` or
+`proxy_version_unknown`. Never report an unknown version as up to date.
+
 ## What the proxy does not cover
 
 The proxy checks MCP `tools/call` traffic that runs behind it. Claude Code's

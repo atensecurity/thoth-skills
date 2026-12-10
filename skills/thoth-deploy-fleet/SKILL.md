@@ -105,7 +105,10 @@ detailed script; the order is:
    `pkgutil --check-signature thoth-macos-universal.pkg` and `spctl --assess --type install --verbose=4 <pkg>`.
 2. **Key package**: `make-team-key-pkg.sh --key-file <FILE> --output team-key.pkg --version 1.0` installs one
    root-only file, `/Library/Application Support/Thoth/team-key`. The package contains the key; guard it like the
-   key and delete the local file after uploading.
+   key and delete the local file after uploading. With thoth 0.4.4 and the kit that accompanies it, add
+   `--expires-at <DATE>` (the `expires_at` that `thothctl api-keys create` printed, for example
+   `2027-03-10T00:00:00Z`): the date is not a secret, it is delivered beside the key, and each Mac can then report
+   that its key is about to expire. It is optional; without it a Mac reads `key=unknown` and verifies as before.
 3. **Managed settings**: policy script `configure-claude-code.sh` with `$4` tenant slug, `$5` apex domain (blank for
    the default), `$6` credential path `team-key`, `$7` trust bundle path (blank for none), `$8` `yes` to write the
    hook policy, `$9` agent id. It writes `/Library/Application Support/ClaudeCode/managed-settings.json` (the hook,
@@ -116,7 +119,12 @@ detailed script; the order is:
    there is no usable email, 41 for a `settings.json` it did not write, 43 for a symbolic link where a folder
    belongs. Run configure and deliver **daily and at login**.
 5. **Extension attribute** `ea-thoth-status.sh` and two Smart Groups: not-ok (`state` is not `ok`) and drift
-   (`managed=drift`, `creds=missing`, `creds=drift`). Look at the drift group each morning in week one.
+   (`managed=drift`, `creds=missing`, `creds=drift`). Look at the drift group each morning in week one. From thoth
+   0.4.4 the attribute and the verify line also carry `key=ok|expiring|expired|rejected|unknown`, with the states
+   `key-expiring` (14 days or fewer; verify exit code 16), `key-expired` (17) and `key-rejected` (18), so the not-ok
+   group catches a key that needs replacing. A key expires 90 days after it is created unless given another
+   lifetime, and then every tool call on every Mac that uses it is blocked: put the rotation date in a calendar.
+   Aten has checked these statuses with automated tests only, not on a Mac enrolled in an MDM. Say so.
 6. **Verify on the pilot Mac** with `thoth-verify.sh --min-version <X.Y.Z> --expect-hook --user <name>`, then
    `thoth hook doctor`, then ask Claude Code to read one file and confirm the decision in Thoth
    (`thothctl decisions list --agent-id <AGENT_ID> --limit 5`). For failures use `thoth-debug-endpoint`.

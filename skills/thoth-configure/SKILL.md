@@ -83,7 +83,7 @@ admin confirms each in the browser),
 `list_tool_inventory`, `list_profiles`, `preview_tool_declaration`,
 `preview_profile_selection`, `preview_enforcement_mode`, `preview_agent_quarantine`, `preview_kill_switch`,
 `list_discovered_agents`, `preview_discovered_agent`, `get_slack_approvals`,
-`list_slack_reviewer_candidates`, `preview_slack_approvals`, `get_approvers`,
+`list_slack_reviewer_candidates`, `preview_slack_approvals`, `get_approvers` (on platform v0.6.51 or later it also reads `approver_without_verified_email`: how an approver whose email Thoth cannot verify is treated; a read, not a setting),
 `list_approver_candidates`, `preview_approvers` (signed-in admins; the approver list for a
 workspace without Slack: an empty list means nobody can approve, so removing every approver
 needs `clear` and the user's explicit say-so), `get_data_handling`,
@@ -112,14 +112,14 @@ overlay change would have decided over recent captured decisions, read-only, an 
 screening with the user's own reason, or activate once provenance is verified and it passed screening
 or was waived; never claim screening or provenance results yourself), `preview_endpoint` (quarantine endpoints or set
 them to observe or enforce, one or up to 200 at a time; lift one quarantine), `preview_fleet` (create, update or delete a
-fleet; deploy, pause or roll back its rollout), `preview_device_governance` (MDM sync; MDM and browser
+fleet; record, pause or roll back its rollout. A rollout is a record of the version a fleet should reach: Thoth does not install software on devices, your MDM does, and the record does not change as devices do), `preview_device_governance` (MDM sync; MDM and browser
 providers on or off; browser policies on, off, observe or enforce), `preview_agent_registration`
 (register an agent or change its name or owner; it never grants tools), `preview_session_response`
 (isolate a session, which stops only that session unless `quarantine_agent` also quarantines its agent;
 release it; re-simulate it; or acknowledge a violation),
 `preview_api_key_revocation` (revoke a
-workspace or agent key; it cannot be undone, and new keys come from `thothctl` or Terraform), and reads for the rest of the workspace: `list_api_keys`,
-`list_fleets`, `get_fleet`, `list_endpoints`, `list_mcp_vendors`, `verify_mcp_catalog`, `list_mdm_providers`,
+workspace or agent key; it cannot be undone, and new keys come from `thothctl` or Terraform), and reads for the rest of the workspace: `list_api_keys` (on platform v0.6.51 or later also who created each key: `created_by`, a user ID or `api-key:<key ID>`, never an email, and `created_by_kind`, where `unknown` means none was recorded),
+`list_fleets`, `get_fleet`, `list_endpoints` (`proxy_version` comes with `proxy_version_source`, one of `self_report`, `mdm` or `declared`, and `proxy_version_observed_at`; an empty version means nobody has stated one, as for a device synced from Jamf or Intune until the proxy on it reports. Call it unknown, never up to date; platform v0.6.51 or later), `list_mcp_vendors`, `verify_mcp_catalog`, `list_mdm_providers`,
 `list_browser_providers`, `list_browser_policies`, `get_billing`, `get_reports_overview`,
 `list_reports`, `get_report`, `get_compliance_risk_report`,
 `verify_evidence_chain`, `list_model_artifacts`, `get_model_artifact`, `list_policy_bundles`,
