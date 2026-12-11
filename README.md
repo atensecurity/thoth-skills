@@ -93,6 +93,13 @@ What the checks cover, and what they don't:
   itself and the script's checksum does not cover that. Without `--ref` it
   follows the `main` branch. Use `--ref` to pin it, or `--claude-via copy` for
   a copy checked against `checksums.txt`.
+- If Claude Code already has the Thoth plugin from an earlier install, it
+  keeps the source that install used (the `main` branch, or the release it was
+  pinned to) and will not change it in place. The script checks this before it
+  writes anything and stops with the two ways forward: run it again the way
+  that matches what Claude Code has, or run
+  `claude plugin marketplace remove atensecurity` first to switch. Removing the
+  marketplace also uninstalls the plugin and deletes its saved options.
 - Skills are instructions your agent follows. Read them as you would read code
   you are about to run: they are the Markdown files under [`skills/`](skills).
 
@@ -108,6 +115,8 @@ sh install.sh --kit ./thoth-enterprise-kit.zip --kit-sha256 <the value Aten sent
 
 One run installs the public skills and the skills in the kit's `skills/`
 folder, for every agent selected, and prints one list of what came from where.
+Add `--ref vX.Y.Z` to the same command to pin the public skills to a release
+in that run.
 
 - The kit is checked first: the archive against the SHA-256 you pass (and the
   `.sha256` file beside it, when there is one), then every file against the

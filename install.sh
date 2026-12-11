@@ -570,6 +570,37 @@ claude_has_plugin() {
 	claude plugin list --json </dev/null 2>/dev/null | grep -q "\"$PLUGIN\""
 }
 
+# The source Claude Code already holds for this marketplace name, as "<repo>" or "<repo>#<ref>". Prints
+# nothing when it holds none, or when the CLI's answer cannot be read (the add then decides, as before).
+claude_marketplace_source() {
+	_entry=$(claude plugin marketplace list --json </dev/null 2>/dev/null | tr -d '\n\r\t ' |
+		sed -n 's/.*{\([^{}]*"name":"'"$MARKETPLACE"'"[^{}]*\)}.*/\1/p')
+	[ -n "$_entry" ] || return 0
+	_repo=$(printf '%s' "$_entry" | sed -n 's/.*"repo":"\([^"]*\)".*/\1/p')
+	_ref=$(printf '%s' "$_entry" | sed -n 's/.*"ref":"\([^"]*\)".*/\1/p')
+	if [ -z "$_repo" ]; then
+		printf 'another source'
+		return 0
+	fi
+	printf '%s' "$_repo${_ref:+#$_ref}"
+}
+
+# Claude Code refuses to add a marketplace whose name it already holds from another source or version.
+# Find that out before anything is written, in a dry run too.
+claude_marketplace_check() {
+	_want="$REPO"
+	[ -z "$REF" ] || [ "$REF_GIVEN" -eq 0 ] || _want="$REPO#$REF"
+	_have=$(claude_marketplace_source)
+	[ -n "$_have" ] || return 0
+	[ "$_have" != "$_want" ] || return 0
+	case "$_have" in
+	"$REPO#"*) _keep="with --ref ${_have#*#}" ;;
+	"$REPO") _keep="without --ref" ;;
+	*) _keep="" ;;
+	esac
+	die "Claude Code already has the marketplace $MARKETPLACE from $_have, and this run asks for $_want. Claude Code does not change a marketplace's source in place, so nothing was written. To switch: run 'claude plugin marketplace remove $MARKETPLACE' (this also uninstalls the Thoth plugin and deletes its saved options), then run this again.${_keep:+ To keep what Claude Code has: run this again $_keep.}"
+}
+
 claude_plugin_install() {
 	_source="$REPO"
 	[ -z "$REF" ] || [ "$REF_GIVEN" -eq 0 ] || _source="$REPO#$REF"
@@ -584,7 +615,7 @@ claude_plugin_install() {
 	say "Claude Code: installing the Thoth plugin from its marketplace with the claude CLI."
 	# shellcheck disable=SC2086 # the scope is two words or none
 	claude_cli plugin marketplace add "$_source" ${_scope:+--scope $_scope} ||
-		die "Claude Code refused the marketplace $_source (its message is above). If it says the source does not match, the marketplace is already added from another source or version: run 'claude plugin marketplace remove $MARKETPLACE', then this again. To copy the skills instead, use --claude-via copy."
+		die "Claude Code refused the marketplace $_source (its message is above). Nothing was copied. If it says the source does not match, the marketplace is already added from another source or version: run 'claude plugin marketplace remove $MARKETPLACE' (this also uninstalls the Thoth plugin and deletes its saved options), then this again. To copy the skills instead, use --claude-via copy."
 	# shellcheck disable=SC2086
 	claude_cli plugin install "$PLUGIN" ${_scope:+--scope $_scope} ||
 		die "Claude Code could not install $PLUGIN (its message is above). To copy the skills instead, use --claude-via copy."
@@ -845,6 +876,8 @@ main() {
 		die "Claude Code already has the Thoth plugin ($PLUGIN). Copying the same skills into $CLAUDE_DIR would load every skill twice. Nothing was written. Keep the plugin (drop --claude-via copy), or remove it first: claude plugin uninstall $PLUGIN"
 	fi
 
+	[ "$PUBLIC_PLUGIN" -eq 0 ] || claude_marketplace_check
+
 	# Read and check both sources before writing anything.
 	KIT_NAMES=""
 	KIT_SRC=""
@@ -884,6 +917,10 @@ main() {
 		fi
 	done
 
+	# The plugin first: it is the one step this script cannot check in advance, and a run that fails
+	# there must not leave copies behind.
+	if [ "$PUBLIC_PLUGIN" -eq 1 ] && [ "$DRY_RUN" -eq 0 ]; then claude_plugin_install; fi
+
 	for _dir in "$CUSTOM_DIR" "$CODEX_DIR" "$CLAUDE_DIR"; do
 		[ -n "$_dir" ] || continue
 		if [ -n "$REL_NAMES" ] && { [ "$_dir" != "$CLAUDE_DIR" ] || [ "$PUBLIC_COPY_CLAUDE" -eq 1 ]; }; then
@@ -917,7 +954,7 @@ main() {
 			unrecord "$CLAUDE_DIR" "$_old"
 			printf '  %-34s %-34s %s\n' "$_old" "removed: the plugin replaces it" "$CLAUDE_DIR/$_old" >>"$TMP/summary"
 		done
-		claude_plugin_install
+		[ "$DRY_RUN" -eq 0 ] || claude_plugin_install
 		_how="Claude Code marketplace $REPO"
 		[ "$REF_GIVEN" -eq 0 ] || _how="$_how at $REF"
 		printf '  %-34s %-34s %s\n' "thoth (plugin: every public skill)" "$_how" "kept by Claude Code (claude plugin list)" >>"$TMP/summary"
@@ -938,7 +975,11 @@ main() {
 	say ""
 	if [ "$PUBLIC_PLUGIN" -eq 1 ]; then
 		if [ "$CLAUDE_VIA_CHOSEN" = "auto" ]; then
-			say "Claude Code: the claude CLI is on PATH, so the public skills were installed as the official plugin, not copied."
+			if [ "$DRY_RUN" -eq 1 ]; then
+				say "Claude Code: the claude CLI is on PATH, so the public skills would be installed as the official plugin, not copied."
+			else
+				say "Claude Code: the claude CLI is on PATH, so the public skills were installed as the official plugin, not copied."
+			fi
 		fi
 		if [ "$REF_GIVEN" -eq 1 ]; then
 			say "  The marketplace is pinned to $REF. Update: claude plugin marketplace remove $MARKETPLACE, then run this again with a newer --ref."

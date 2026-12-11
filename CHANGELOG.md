@@ -4,6 +4,13 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+No skill changed. The install script handles a machine that already has the Thoth plugin.
+
+- **An earlier Claude Code install no longer leaves a half-finished one.** If Claude Code already had the Thoth plugin from the `main` branch and you asked for a release with `--ref` (or the other way round), the script failed at its last step, after it had copied skills for other agents. It now checks what Claude Code has before writing anything, stops, and tells you how to keep what you have or switch. `--dry-run` reports the same thing.
+- **The plugin is installed before anything is copied**, so a run that Claude Code refuses for any reason writes nothing.
+- **`--dry-run` says "would be installed"** where it used to say the plugin was installed.
+- The README shows `--ref` together with `--kit`.
+
 ## 0.1.19 - 2026-12-10
 
 No skill changed in this release. What changed is how you install them.
