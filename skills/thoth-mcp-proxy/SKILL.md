@@ -26,6 +26,10 @@ Read the current pages; install commands, release channels and flags change:
   (one guide for macOS, Windows and Linux; see `thoth-deploy-fleet`)
 - Choosing and verifying a release: https://docs.atensecurity.com/docs/deployments/release-channels.md
 
+The proxy needs a dedicated deployment for now. On a trial or self-serve
+workspace, govern agents with an SDK (`thoth-govern-agent`) or, for Claude
+Code, the hook with `--runtime shared` (`thoth-deploy-fleet`).
+
 Ask the user for their tenant ID and apex domain. The proxy derives its
 enforcer and registration endpoints from `THOTH_TENANT_ID` and
 `THOTH_APEX_DOMAIN`; don't invent URL overrides.

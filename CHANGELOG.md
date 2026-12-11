@@ -4,6 +4,11 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.1.22 - 2026-12-11
+
+- **The MCP proxy on a trial or self-serve workspace.** The skills no longer suggest the MCP proxy there. On a trial or self-serve workspace, govern agents with an SDK, or Claude Code with the hook and `--runtime shared` (thoth 0.4.2 or later). The MCP proxy needs a dedicated deployment for now; the MCP proxy, fleet rollout and endpoint debugging skills all say so.
+- **The Claude Code hook has a published docs page**, and the fleet rollout skill links to it: https://docs.atensecurity.com/docs/mcp/claude-code-hook.
+
 ## 0.1.21 - 2026-12-11
 
 Two skills follow the SDK releases of 11 December 2026 (Python 0.10.0, TypeScript 0.6.0, Go 0.1.26).

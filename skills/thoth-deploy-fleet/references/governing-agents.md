@@ -13,7 +13,7 @@ agent with none of these is not governed, and Thoth has no sensor on the machine
 
 | Agent | How Thoth governs it | What Thoth sees | Limits you must state |
 | --- | --- | --- |
-| Claude Code built-in tools (`Bash`, `Read`, `Edit`, `Write`, MCP tools) | The `thoth hook claude-code` `PreToolUse` hook, put in managed settings by your device tool (`thoth hook install claude-code`, or the deployment kit). | Tool name and arguments before the call runs: `ALLOW`, `STEP_UP` (held) or `BLOCK`. Shell commands are classified best-effort. | Needs a reachable enforcer (see the gate below): a customer-hosted or dedicated stack by default, or the shared runtime with `--runtime shared` on thoth 0.4.2 or later. On the shared runtime the hook sends no device identity, so per-device quarantine does not apply there. A developer can remove or bypass the hook by editing their own settings or starting Claude Code with other settings; managed settings narrow this, and `thoth hook doctor` detects it but does not prevent it. Never sees tool output. Not seen: scripts, aliases, `python -c`, nested agents, other editors. The hook has been run against stub hooks on Claude Code 2.1.292 and 2.1.323, not yet end to end with a live Claude Code and enforcer; its docs page is still a draft. |
+| Claude Code built-in tools (`Bash`, `Read`, `Edit`, `Write`, MCP tools) | The `thoth hook claude-code` `PreToolUse` hook, put in managed settings by your device tool (`thoth hook install claude-code`, or the deployment kit). | Tool name and arguments before the call runs: `ALLOW`, `STEP_UP` (held) or `BLOCK`. Shell commands are classified best-effort. | Needs a reachable enforcer (see the gate below): a customer-hosted or dedicated stack by default, or the shared runtime with `--runtime shared` on thoth 0.4.2 or later. On the shared runtime the hook sends no device identity, so per-device quarantine does not apply there. A developer can remove or bypass the hook by editing their own settings or starting Claude Code with other settings; managed settings narrow this, and `thoth hook doctor` detects it but does not prevent it. Never sees tool output. Not seen: scripts, aliases, `python -c`, nested agents, other editors. The hook has been run against stub hooks on Claude Code 2.1.292 and 2.1.323, not yet end to end with a live Claude Code and enforcer. Docs: https://docs.atensecurity.com/docs/mcp/claude-code-hook |
 | MCP servers used by Claude Desktop, Claude Code or Cursor | The `thoth` MCP proxy wraps the server (`thoth wrap-config`); see `thoth-mcp-proxy`. | Every `tools/call` before it reaches the server. | Only servers launched through the proxy. A server added later outside it is not governed. |
 | Agents you write (Python, TypeScript, Go) | The Thoth SDK around the tool map; see `thoth-govern-agent`. | Every wrapped tool call. | Only wrapped code paths. |
 | Browser-based agents | `thothctl browser` manages browser providers, policies and enrollments. Run `thothctl browser --help` and read the docs for what your provider supports. | Depends on the provider. | Do not claim browser-agent coverage until the administrator has tested a provider end to end. |
@@ -44,12 +44,14 @@ on 4 December 2026 the name did not resolve for any shared or trial tenant, and 
   before any rollout: on thoth 0.4.2 or later `thoth hook install claude-code --print` and `thoth hook doctor` do it
   and send no credential; on 0.4.1 or earlier use `dig +short enforce.<tenant>.<apex>`.
 - **Shared or trial workspace, thoth 0.4.1 or earlier:** do **not** describe the hook as working. Decisions go through
-  an SDK against `https://api.atensecurity.com` or the MCP proxy.
+  an SDK against `https://api.atensecurity.com`, or upgrade to thoth 0.4.2 or later and use the hook with
+  `--runtime shared`. The MCP proxy needs a dedicated deployment for now; do not describe it as working on a trial or
+  self-serve workspace.
 - **Shared or trial workspace, thoth 0.4.2 or later:** `thoth hook install claude-code --runtime shared` makes the hook
   ask `https://api.atensecurity.com`. It needs the agent registered first, is refused with a custom apex, a trust
   bundle, a machine that holds a customer trust bundle, or an administrator policy that closes the default domain, and
-  sends no device identity (so no per-device quarantine). It is tested against the enforcer's request handling with
-  mock servers and has not been run end to end by Aten against a live shared workspace. The deployment kit does not
+  sends no device identity (so no per-device quarantine). The 0.4.2 release was checked against the live shared runtime
+  on macOS. The deployment kit does not
   write `--runtime shared`, so a managed-fleet rollout on a shared workspace is not available today.
 
 ## Planned, not available

@@ -66,7 +66,7 @@ the enterprise kit puts it). Read the lines it prints:
 | `runtime: dedicated (default)` or `runtime: shared` | Which runtime the installed hook uses (`--runtime` in its `args`). `runtime: not usable (see the PROBLEM above)` means the flag is duplicated, has no value or is not `shared` or `dedicated`: the hook refuses every call. | Reinstall with the runtime you mean (see `thoth-deploy-fleet`, section 1). |
 | `enforcer reachable: <host> completed a TLS handshake (no credential was sent)` | A dedicated or customer-hosted hook can reach its enforcer name. | The cause is elsewhere: key, identity, pin or policy. Go on to the rest of this skill. |
 | `shared runtime reachable: api.atensecurity.com completed a TLS handshake (no credential was sent)` | A shared-runtime hook can reach the shared host. | Check the refusal table in section 3A. |
-| `PROBLEM: the enforcer host <host> does not resolve from this machine`, with advice | The hook would block every call. On the default apex the advice says the workspace may be on the shared trial or self-serve runtime, and points to `--runtime shared`, the SDK or the MCP proxy. On a customer apex it says the zone is private DNS: check the VPN or resolver and that `THOTH_TENANT_ID` is the tenant's DNS label. | Follow the advice that matches the stack. Do not edit the apex or tenant to make a name resolve. |
+| `PROBLEM: the enforcer host <host> does not resolve from this machine`, with advice | The hook would block every call. On the default apex the advice says the workspace may be on the shared trial or self-serve runtime, and points to `--runtime shared`, the SDK or the MCP proxy; of those, the MCP proxy needs a dedicated deployment for now, so on a trial or self-serve workspace use `--runtime shared` or an SDK. On a customer apex it says the zone is private DNS: check the VPN or resolver and that `THOTH_TENANT_ID` is the tenant's DNS label. | Follow the advice that matches the stack. Do not edit the apex or tenant to make a name resolve. |
 | `PROBLEM: <host> resolves but cannot be reached (...)` | DNS works but the TLS handshake failed or did not verify. The hook uses no proxy. | Firewall, VPN, TLS inspection or a filtering resolver. Check the network path to that host. |
 | `PROBLEM: the shared runtime host api.atensecurity.com does not resolve ...` | A shared-runtime hook cannot resolve the shared host. | DNS, a VPN, or a resolver that blocks `atensecurity.com`. |
 | `note: THOTH_TENANT_ID is not set in this shell or in this file's env block ...` | Nothing was checked. | Set the tenant id where you run it, or fix the `env` block. |
@@ -91,8 +91,8 @@ dig +short enforce.<tenant>.<apex>
 ```
 
 - **Empty on a shared or trial workspace**: expected on 0.4.1 or earlier. No such name exists there, and those
-  versions cannot reach those workspaces at all; decisions for a trial go through an SDK or the MCP proxy
-  (`thoth-deploy-fleet`, `references/governing-agents.md`). Thoth 0.4.2 or later adds `--runtime shared` (section 3A).
+  versions cannot reach those workspaces at all. There, decisions go through an SDK or, on thoth 0.4.2 or later, the
+  hook with `--runtime shared` (section 3A); the MCP proxy needs a dedicated deployment for now.
 - **Empty on a customer-hosted stack**: it is private DNS. Check the VPN or resolver the machine uses and ask the
   network team whether the zone is delegated to that resolver.
 - **Resolves, still fails**: `thoth hook verify-endpoint --tenant-id <tenant> --apex-domain <apex> --trust-bundle
