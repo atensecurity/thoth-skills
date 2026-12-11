@@ -26,10 +26,9 @@ https://docs.atensecurity.com/docs/getting-started/troubleshooting.md
 - The SDK refusal carries a reason (`refusal.reason` / message). Find the
   same decision in decision history by agent, session and time, with its
   correlation ID.
-- Get the recorded explanation from the explain API
-  (https://docs.atensecurity.com/docs/api-reference/explain.md) or, from an AI
-  client connected to the configuration MCP server, the `explain_decision`
-  tool. Quote the server's explanation; don't reconstruct one.
+- Get the recorded explanation from an AI client connected to the
+  configuration MCP server, with the `explain_decision` tool. Quote the
+  server's explanation; don't reconstruct one.
 
 ## Common causes
 
