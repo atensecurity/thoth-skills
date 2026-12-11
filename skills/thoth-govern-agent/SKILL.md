@@ -45,7 +45,6 @@ needs three values from the user's tenant, read from the environment:
 export THOTH_TENANT_ID="<tenant-id>"
 export THOTH_API_URL="<unified tenant API base URL>"   # not .../v1/enforce, not the GovAPI admin URL
 export THOTH_API_KEY="<runtime execute key>"            # load from a secret manager or private file
-export THOTH_FAIL_OPEN=false
 ```
 
 - On a trial or self-serve workspace, register the agent before its first call
@@ -61,9 +60,10 @@ export THOTH_FAIL_OPEN=false
 
 ## Rules that must hold in the code you write
 
-- **Fail closed.** Keep fail-open disabled (`THOTH_FAIL_OPEN=false`,
-  `failOpen: false`, `FailOpen: false`). Fail-open can let actions run when no
-  decision was obtained.
+- **Fail closed.** Leave fail-open off, which is the default (`fail_open=False`,
+  `failOpen: false`, `FailOpen: false`). It is set in code only: from Python
+  0.10.0, TypeScript 0.6.0 and Go 0.1.26 the SDKs do not read `THOTH_FAIL_OPEN`.
+  Fail-open can let actions run when no decision was obtained.
 - **No bypass.** Never catch a refusal (`ThothPolicyViolation` in Python and
   TypeScript, `*thoth.PolicyViolationError` in Go) and call the raw tool as a
   fallback. Never keep an alternate import or code path to the original

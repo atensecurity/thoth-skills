@@ -4,6 +4,13 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.1.21 - 2026-12-11
+
+Two skills follow the SDK releases of 11 December 2026 (Python 0.10.0, TypeScript 0.6.0, Go 0.1.26).
+
+- **Govern an agent** no longer tells you to set `THOTH_FAIL_OPEN`. Fail-open is off by default and is set in code only; the SDKs no longer read that variable.
+- **Troubleshoot** says that a rate-limited check (HTTP 429) always blocks the call, whether or not fail-open is on.
+
 ## 0.1.20 - 2026-12-11
 
 No skill changed. The install script handles a machine that already has the Thoth plugin.
