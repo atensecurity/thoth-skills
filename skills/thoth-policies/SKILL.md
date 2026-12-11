@@ -43,7 +43,14 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
   (`unknown` is matchable). Rules live in `dev` or `prod`: write in `dev`,
   then promote an active dev rule to `prod`. A rule created by someone who is
   not an org admin stays **pending** until an org admin approves it; nothing
-  you do approves it for them.
+  you do approves it for them. An approval names the revision the admin
+  reviewed: `thothctl governance policies decide --decision approve
+  --revision <N>`, with the `rule_revision` that `governance policies list`
+  printed (thothctl 0.4.5 or later; workspaces refuse an approval without it,
+  `policy_rule_revision_required`). If the rule changed or was decided since,
+  nothing is decided. Rejecting needs no revision. On platform v0.6.53 or
+  later an API key's edit to an **active** rule is staged beside it: the active
+  version keeps deciding until a person approves the edit.
 - **Observe and enforce.** Each agent runs in `observe` (Thoth evaluates and
   records what enforcing would decide, and lets the action run) or `enforce`
   (decisions apply). Roll a new agent or a new rule out in observe, read the
@@ -138,7 +145,10 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
        `profile_parameters_json`.
      - `thoth_policy` manages one policy rule in `dev` or `prod` (`type`,
        `enforcement`, `applied_to`, `rules_json`, `enabled`). Its `status`
-       shows `pending` until an org admin approves it.
+       shows `pending` until an org admin approves it. A key cannot turn off
+       or delete an active rule, and on platform v0.6.53 or later its edit to
+       an active rule waits as a pending replacement while the active rule
+       keeps deciding.
      - `thoth_agent_enforcement` sets an agent's mode (`observe` or
        `enforce`).
      - `thoth_policy_bundle` manages versioned OPA or Cedar policy bundles
@@ -171,28 +181,15 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
 
 ## Holds and approvals
 
-- A held call whose preview was shortened shows its start, its end and the part
-  that caused the hold, with a count of what is left out. Read it in full before
-  approving: `thothctl approvals get --approval-id <id> --full` prints the call and a
-  digest, and `thothctl approvals resolve --decision approve` asks you to type the
-  start of that digest (or pass `--reviewed-digest`). The dashboard keeps Approve
-  off until the full call is open, and Slack offers no Approve for a call it cannot
-  show in full. A call too long to read even in full can only be denied. Never
+- Read a shortened held call in full before approving (`thothctl approvals get --approval-id <id> --full`). Never
   approve for the user and never approve a call you have not shown them.
-- The person who raised a hold cannot approve it. Thoth compares the approver's
-  verified email as well as account ids with the hold's user, a machine hook's
-  `THOTH_USER_ID` and the agent owner's email, and says someone else must approve.
-  With default settings, an approver whose email Thoth cannot verify cannot approve
-  a hold raised under an email. This is separation of duties on a label: a person
-  can change `THOTH_USER_ID`, so it is not proof of who someone is.
-- The Claude Code hook labels a call that writes to a place that runs code later
-  (a git hook, shell start-up file, MCP or hook configuration, CI workflow) as
-  `persistence_write`, and the enforcer holds it (reason `persistence_write_step_up`;
-  in observe it is recorded as would-have-held). Needs thoth 0.4.3 and platform
-  v0.6.50 or later. This is best effort, not containment: it reads one call's text,
-  cannot see links, aliases, scripts or files an earlier call made, a place it does
-  not name is not held, and on Windows it does less (a PowerShell call never gets it).
-  Read Known limits in the thoth 0.4.3 release notes before relying on it.
+- The person behind a hold never approves or declines it; on platform v0.6.53 or later that includes whoever signed
+  in when it was raised, the agent's owner and the creator of the key that raised it. A one-person workspace can turn
+  on the audited `held_action_self_approval` setting; that is the user's decision, never yours.
+- An external approval provider decides only when it is in the approver list's `providers` (platform v0.6.53 or
+  later), and is recorded as `pam:<provider>`.
+- Load `references/holds-and-approvals.md` for the details, what a declined hold does to an agent, and the hook's
+  `persistence_write` label.
 
 ## Plan differences
 

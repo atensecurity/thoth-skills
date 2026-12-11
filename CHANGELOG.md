@@ -4,6 +4,24 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.1.23 - 2026-12-11
+
+The skills follow thoth and thothctl 0.4.5, platform v0.6.53 and the SDK releases that follow Python 0.10.0, TypeScript 0.6.0 and Go 0.1.26.
+
+- **The MCP proxy on a trial or self-serve workspace.** The MCP proxy skill sets the proxy up with `--runtime shared` (thoth 0.4.5 or later), after you register each agent in the workspace. It says plainly what the shared runtime leaves out: no endpoint or fleet for the machine, so no per-device quarantine, no tool inventory and no brokered secrets. The skills no longer say the proxy needs a dedicated deployment.
+- **The proxy on your own deployment needs its trust bundle.** On a dedicated or customer-hosted deployment, `thoth run` from 0.4.5 refuses to start without the signed trust bundle for your tenant; the skill says where it is read from.
+- **Machines with only the Claude Code hook.** The rollout and endpoint debugging skills say that such a machine is decided from its first call, in the agent's mode, and that you contain one with no endpoint record by quarantining its agent or revoking its key.
+- **Fleet enrolment.** Your agent can walk you through a fleet enrolment key (`thothctl api-keys create --fleet-id <id> --permission enroll`) and `thoth hook enrol`, so each machine lists itself in your endpoint inventory, read the `enrolment:` line of `thoth hook doctor`, and build the kit's enrolment key package. Enrolment only lists a machine; it never changes a decision.
+- **What an API key can do.** The skills list every step a key cannot take, now including lowering an endpoint's mode, adding agents to an endpoint, quarantining or releasing one, softening what a declined action does to an agent, turning on self-approval and rotating the SDK service key. A key's edit to an active policy rule waits for a person while the current rule keeps deciding, and an endpoint a key registers starts in enforce, also in a development environment.
+- **Held actions.** Nobody approves or declines their own held action, now including whoever signed in when it was raised, the agent's owner and the creator of the key that raised it. The skills explain the audited `held_action_self_approval` setting for a workspace where nobody else can approve, and never turn it on for you.
+- **Approval providers.** A privileged access provider's decisions are recorded as the provider and accepted only when it is on your approver list's `providers`; the skills say how to add it and what changes in your SIEM records.
+- **Approving a policy rule names the revision you reviewed.** `thothctl governance policies decide --decision approve` needs `--revision` from thothctl 0.4.5.
+- **Observe is set in your workspace.** The SDK's enforcement option only labels a request; the SDK always applies Thoth's decision. To observe an agent, set its mode in Thoth. This is a breaking change in the new SDK releases, and the skills say so.
+- **New troubleshooting entries** for `endpoint_not_registered`, `endpoint_state_invalid`, `Endpoint is registered without this agent`, `policy_rule_revision_required`, a refused approval provider, a refusal by the kill switch or a quarantine (now recorded), long sessions held for review, and an explanation that is not found.
+- **Signing in to a customer-hosted deployment.** thothctl 0.4.5 works out where the sign-in returns to, and `--redirect-uri` is on every command that connects. When `thothctl api-keys create` fails without a clear answer, the skills say how to find and revoke a key that may have been created. `thoth hook doctor` reads the key's expiry from `THOTH_API_KEY_EXPIRES_AT`.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.1.22 - 2026-12-11
 
 - **The MCP proxy on a trial or self-serve workspace.** The skills no longer suggest the MCP proxy there. On a trial or self-serve workspace, govern agents with an SDK, or Claude Code with the hook and `--runtime shared` (thoth 0.4.2 or later). The MCP proxy needs a dedicated deployment for now; the MCP proxy, fleet rollout and endpoint debugging skills all say so.

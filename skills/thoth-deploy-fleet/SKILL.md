@@ -37,8 +37,8 @@ first exists.
 | Where the hook asks | `https://enforce.<tenant>.<apex domain>`. That name exists only for a customer-hosted or dedicated stack (a customer-hosted stack publishes it in private DNS). | `https://api.atensecurity.com`, a fixed host compiled into the binary. Nothing can change it, and there is no fallback to the other runtime. |
 | Trust | A custom apex needs the Aten-signed trust bundle for the tenant; without it every call blocks. | None. Refused with `--apex-domain` or `--trust-bundle`, on a machine that holds a trust bundle for the tenant (it belongs to a customer stack), and when the administrator's `hook-policy.json` does not allow the default domain. |
 | Agent | Registered in that stack. | **Register the agent first** (dashboard Setup or Agents, or the MCP `preview_agent_registration`). The hook's agent id is `claude-code` unless `--agent-id` says otherwise. The same applies to every self-serve workspace. |
-| Device identity | Sent, so per-device quarantine applies where endpoints are registered. | **Not sent.** Per-device quarantine does not apply; agent quarantine, the workspace kill switch and session isolation do. |
-| Managed rollout | The deployment kit (this skill, section 4). | The kit's `configure-claude-code.sh` does not write `--runtime shared`, so a managed-fleet rollout on a shared workspace is **not available** today. A person can run `thoth hook install claude-code --runtime shared` on their own machine (`thoth hook install --help` shows the settings scope), and agents can be governed through an SDK. The MCP proxy needs a dedicated deployment for now. |
+| Device identity | Sent, so per-device quarantine applies where endpoints are registered. On platform v0.6.53 or later a machine with no endpoint record is decided under the agent's key from its first call, in the agent's mode; contain it by quarantining the agent or revoking its key. With thoth 0.4.5 a machine can list itself with a fleet enrolment key (section 4). | **Not sent.** Per-device quarantine does not apply; agent quarantine, the workspace kill switch and session isolation do. |
+| Managed rollout | The deployment kit (this skill, section 4). | The kit's `configure-claude-code.sh` does not write `--runtime shared`, so a managed-fleet rollout on a shared workspace is **not available** today. A person can run `thoth hook install claude-code --runtime shared` on their own machine (`thoth hook install --help` shows the settings scope), and agents can be governed through an SDK, or MCP servers through the proxy with `--runtime shared` (thoth 0.4.5 or later, `thoth-mcp-proxy`). |
 
 Say plainly that the shared mode has been tested against the enforcer's request handling with mock servers and has
 not been run end to end by Aten against a live shared workspace as of this skill's release.
@@ -56,7 +56,7 @@ not been run end to end by Aten against a live shared workspace as of this skill
      - Resolves: continue.
      - Empty: stop. The hook cannot reach a decision service from this machine (on a customer-hosted stack the name
        is private DNS, so check VPN or the resolver). A shared or trial workspace has no such name; on 0.4.1 or earlier,
-       decisions go through an SDK (`thoth-govern-agent`) or the MCP proxy (`thoth-mcp-proxy`).
+       decisions go through an SDK (`thoth-govern-agent`).
 3. A customer apex also needs the Aten-signed trust bundle for the tenant (from Aten). Without it the hook blocks
    every call.
 4. Claude Code must be 2.1.295 or later and the hook entry must carry `"onFailure": "block"`. Older versions fail
@@ -81,7 +81,9 @@ credential, even in observe mode. Deploying the hook before this is decided lock
 
 On the shared runtime the key must cover the registered agent (an agent-bound key, or a workspace key); a key bound to
 another agent is refused with `the API key does not cover this agent`. Never use an `--organization` key for developers. Fleet- or endpoint-scoped keys need runtime context on each
-request and have not been verified with the hook: use an agent-bound key.
+request and have not been verified with the hook: use an agent-bound key. A **fleet enrolment key** (thoth 0.4.5 or
+later, dedicated or customer-hosted only) is not a credential for decisions: it only lets a machine list itself in the
+endpoint inventory, together with the agent key (section 4, step 2a). It is optional; decisions work without it.
 
 Create the key (an admin, signed in with `thothctl auth login`, on their own machine). The agent must already
 exist (an unregistered agent is refused with "agent does not exist"; register it first in the dashboard Setup):
@@ -109,6 +111,15 @@ detailed script; the order is:
    `--expires-at <DATE>` (the `expires_at` that `thothctl api-keys create` printed, for example
    `2027-03-10T00:00:00Z`): the date is not a secret, it is delivered beside the key, and each Mac can then report
    that its key is about to expire. It is optional; without it a Mac reads `key=unknown` and verifies as before.
+2a. **Optional: the fleet enrolment key** (thoth 0.4.5 and the kit that accompanies it), so each Mac lists itself in
+   the endpoint inventory. Create a fleet for the pilot, then, signed in, `thothctl api-keys create --fleet-id
+   <FLEET_ID> --permission enroll --ttl-seconds <SECONDS> --name <NAME> --json` into a 0600 file (`enroll` must be the
+   key's only permission; the key cannot ask for a decision, read or change configuration, or create keys). Build its
+   package with `make-team-key-pkg.sh --kind enrolment --key-file <FILE> --output enrolment-key.pkg --version 1.0`: it
+   installs `/Library/Application Support/Thoth/enrolment-key`, root-only, never copied to a user. Add it to the
+   install policy beside `team-key`. Without it decisions still work; the Mac is just not listed. Enrolment never
+   changes a decision and never loosens anything: an endpoint a key creates starts in `enforce`, and only a signed-in
+   admin sets it to observe.
 3. **Managed settings**: policy script `configure-claude-code.sh` with `$4` tenant slug, `$5` apex domain (blank for
    the default), `$6` credential path `team-key`, `$7` trust bundle path (blank for none), `$8` `yes` to write the
    hook policy, `$9` agent id. It writes `/Library/Application Support/ClaudeCode/managed-settings.json` (the hook,
@@ -117,16 +128,21 @@ detailed script; the order is:
    email) or `shortname` and `$5` the email domain for `shortname`. As root it reads the root-only key and then writes
    `~/.thoth/proxy_api_key.json` and the user's `~/.claude/settings.json` `env` block **as the user**. It exits 40 if
    there is no usable email, 41 for a `settings.json` it did not write, 43 for a symbolic link where a folder
-   belongs. Run configure and deliver **daily and at login**.
+   belongs. Run configure and deliver **daily and at login**. With the enrolment key installed, each deliver run also
+   runs `thoth hook enrol` as root and its log ends `enrol=ok`, `enrol=failed` or `enrol=missing`; a failed enrolment
+   never fails the policy. Run configure first: enrolment reads the managed settings it writes.
 5. **Extension attribute** `ea-thoth-status.sh` and two Smart Groups: not-ok (`state` is not `ok`) and drift
    (`managed=drift`, `creds=missing`, `creds=drift`). Look at the drift group each morning in week one. From thoth
    0.4.4 the attribute and the verify line also carry `key=ok|expiring|expired|rejected|unknown`, with the states
    `key-expiring` (14 days or fewer; verify exit code 16), `key-expired` (17) and `key-rejected` (18), so the not-ok
    group catches a key that needs replacing. A key expires 90 days after it is created unless given another
    lifetime, and then every tool call on every Mac that uses it is blocked: put the rotation date in a calendar.
-   Aten has checked these statuses with automated tests only, not on a Mac enrolled in an MDM. Say so.
+   Aten has checked these statuses with automated tests only, not on a Mac enrolled in an MDM. Say so. With the
+   enrolment key, a "Thoth not listed" group (the attribute contains `enrol=failed`, or `enrol=missing` on a Mac that
+   has the enrolment key package) shows Macs the inventory does not list yet.
 6. **Verify on the pilot Mac** with `thoth-verify.sh --min-version <X.Y.Z> --expect-hook --user <name>`, then
-   `thoth hook doctor`, then ask Claude Code to read one file and confirm the decision in Thoth
+   `thoth hook doctor` (with the enrolment key, its `enrolment:` line says `enrolled <date> in fleet <FLEET_ID>`
+   after the deliver policy has run), then ask Claude Code to read one file and confirm the decision in Thoth
    (`thothctl decisions list --agent-id <AGENT_ID> --limit 5`). For failures use `thoth-debug-endpoint`.
 
 Do not deliver the hook as a `.mobileconfig` profile: `thoth hook doctor` reads settings files and reports
@@ -187,7 +203,9 @@ corrective and detective: the daily re-run restores the files and the extension 
 - **Everyone**: unscope the policies, run the removal as a one-off policy, revoke the key. Tell the group that
   Claude Code is no longer governed once the hook is removed.
 - **Stop an incident**: `thothctl agents quarantine set --agent-id <AGENT_ID>` or `thothctl kill-switch --confirm`.
-  Lift in separate steps (`thothctl kill-switch lift`), after the person's go.
+  A machine with no endpoint record (a hook-only machine that has not enrolled) has no endpoint to quarantine:
+  quarantine its agent or revoke its key; with one team key, revoking blocks every Mac that uses it. Lift in separate
+  steps (`thothctl kill-switch lift`), after the person's go; lifting needs a signed-in admin, never a key.
 
 ## Related skills
 

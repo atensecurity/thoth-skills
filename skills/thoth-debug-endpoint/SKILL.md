@@ -1,6 +1,6 @@
 ---
 name: thoth-debug-endpoint
-description: "Diagnose a managed endpoint where Thoth or the Claude Code hook is not working: every tool call blocked, 'Thoth is not configured for this session', 'could not authenticate', 'this machine's Thoth key was not accepted', enforcer_transport_error, an extension attribute or verify script reporting untrusted, hook-failed, key-expiring, key-expired or key-rejected, thoth hook doctor failures and its reachability check, the shared trial runtime mode and its refusals, managed versus user settings, key expiry, clock skew, drift after a Privileges session, or finding the decision behind a refusal. Gives a symptom-to-cause tree driven by real commands. Use when an administrator says a Mac or Linux machine is blocked, ungoverned, unhealthy or failing a compliance check after a Thoth rollout."
+description: "Diagnose a managed endpoint where Thoth or the Claude Code hook is not working: every tool call blocked, 'Thoth is not configured for this session', 'could not authenticate', 'this machine's Thoth key was not accepted', enforcer_transport_error, an extension attribute or verify script reporting untrusted, hook-failed, key-expiring, key-expired or key-rejected, thoth hook doctor failures and its reachability check, the shared trial runtime mode and its refusals, endpoint_not_registered, a machine with only the hook, fleet enrolment, managed versus user settings, key expiry, clock skew, drift after a Privileges session, or finding the decision behind a refusal. Gives a symptom-to-cause tree driven by real commands. Use when an administrator says a Mac or Linux machine is blocked, ungoverned, unhealthy or failing a compliance check after a Thoth rollout."
 license: Apache-2.0
 metadata:
   author: Aten Security
@@ -47,6 +47,8 @@ Every block is exit code 2 with a reason on stderr. Match the text.
 | `shared runtime not allowed: ...` (thoth 0.4.2 or later, hook installed with `--runtime shared`) | The machine may not use the shared runtime: a trust bundle for the tenant is on it (a customer stack's machine), the file where a bundle would be cannot be read, the administrator's `hook-policy.json` does not allow the default domain, or the tenant id is not one DNS label. | Section 3A. Do not delete a trust bundle to make this go away: it means the machine belongs to a customer stack, so install the hook without `--runtime shared`. |
 | One of the shared-runtime refusals in the table in section 3A (`this agent is not registered ...`, `your workspace's evaluation period has ended`, `the shared runtime has no active evaluation workspace`, `governed actions are paused for a billing reason`, `the API key does not cover this agent`) | The shared runtime answered and refused the call. Not a network fault. | Section 3A. |
 | A policy reason, or a held-action message with a hold token | A real decision, not a fault. | `thoth-troubleshoot`; read it in section 7. |
+| A refusal with reason `endpoint_not_registered` or `endpoint_state_invalid` (platform v0.6.53 or later) | The call used a key scoped to one endpoint and the workspace has no record of that endpoint, or the record's status is missing or unknown. | An admin checks the endpoint (`thothctl endpoints list`) and re-registers it or sets a valid status. Not a network fault. |
+| A refusal that says the kill switch or a quarantine refused the call (platform v0.6.53 or later) | The workspace kill switch, the agent's quarantine, this endpoint's quarantine or the session's isolation. Each now says which and leaves a decision record. | Read the decision (section 7). Lifting needs a signed-in admin's go; a key cannot lift it. |
 | `Authorization denied by runtime policy (identity_missing_fields)` | The call lacked part of its identity. Check `THOTH_USER_ID` is set (an email); a missing person still blocks an agent in observe. A missing scope alone no longer blocks or quarantines a new observe agent on platform v0.6.48 or later. | `thoth-troubleshoot`; lift a quarantine the old behaviour caused, then retry. |
 | Reason `deny_secret_store_path` | The hook's fixed list of secret-store paths (for example `~/.ssh`, cloud credential files) was named by the call. | Expected. It is not tunable per tenant. |
 | A request-too-large message (HTTP 413, or over 4 MiB) | The call was larger than the enforcer accepts. | Shorten the command; do not split it to evade a rule. |
@@ -66,11 +68,12 @@ the enterprise kit puts it). Read the lines it prints:
 | `runtime: dedicated (default)` or `runtime: shared` | Which runtime the installed hook uses (`--runtime` in its `args`). `runtime: not usable (see the PROBLEM above)` means the flag is duplicated, has no value or is not `shared` or `dedicated`: the hook refuses every call. | Reinstall with the runtime you mean (see `thoth-deploy-fleet`, section 1). |
 | `enforcer reachable: <host> completed a TLS handshake (no credential was sent)` | A dedicated or customer-hosted hook can reach its enforcer name. | The cause is elsewhere: key, identity, pin or policy. Go on to the rest of this skill. |
 | `shared runtime reachable: api.atensecurity.com completed a TLS handshake (no credential was sent)` | A shared-runtime hook can reach the shared host. | Check the refusal table in section 3A. |
-| `PROBLEM: the enforcer host <host> does not resolve from this machine`, with advice | The hook would block every call. On the default apex the advice says the workspace may be on the shared trial or self-serve runtime, and points to `--runtime shared`, the SDK or the MCP proxy; of those, the MCP proxy needs a dedicated deployment for now, so on a trial or self-serve workspace use `--runtime shared` or an SDK. On a customer apex it says the zone is private DNS: check the VPN or resolver and that `THOTH_TENANT_ID` is the tenant's DNS label. | Follow the advice that matches the stack. Do not edit the apex or tenant to make a name resolve. |
+| `PROBLEM: the enforcer host <host> does not resolve from this machine`, with advice | The hook would block every call. On the default apex the advice says the workspace may be on the shared trial or self-serve runtime, and points to `--runtime shared`, the SDK or the MCP proxy. The MCP proxy reaches that runtime with its own `--runtime shared` from thoth 0.4.5 (`thoth-mcp-proxy`); with 0.4.4 or earlier, use the hook's `--runtime shared` or an SDK there. On a customer apex it says the zone is private DNS: check the VPN or resolver and that `THOTH_TENANT_ID` is the tenant's DNS label. | Follow the advice that matches the stack. Do not edit the apex or tenant to make a name resolve. |
 | `PROBLEM: <host> resolves but cannot be reached (...)` | DNS works but the TLS handshake failed or did not verify. The hook uses no proxy. | Firewall, VPN, TLS inspection or a filtering resolver. Check the network path to that host. |
 | `PROBLEM: the shared runtime host api.atensecurity.com does not resolve ...` | A shared-runtime hook cannot resolve the shared host. | DNS, a VPN, or a resolver that blocks `atensecurity.com`. |
 | `note: THOTH_TENANT_ID is not set in this shell or in this file's env block ...` | Nothing was checked. | Set the tenant id where you run it, or fix the `env` block. |
-| A `key:` line (thoth 0.4.4 or later): `key: expires on <date> ...`, `key: WARNING: this machine's key expires in ...`, `key: PROBLEM: this machine's key expired on ...`, `key: PROBLEM: Thoth did not accept this machine's key when the hook last asked ...`, or `key: no expiry date is recorded ...` | What this machine has recorded about its key. The doctor sends no credential, so it cannot confirm that a key Thoth has not yet refused is still good; a key delivered without its expiry date reads "no expiry date is recorded" until Thoth warns or refuses. | WARNING (14 days or fewer) still passes: replace the key soon. PROBLEM fails the doctor (exit 1): section 6. |
+| A `key:` line (thoth 0.4.4 or later): `key: expires on <date> ...`, `key: WARNING: this machine's key expires in ...`, `key: PROBLEM: this machine's key expired on ...`, `key: PROBLEM: Thoth did not accept this machine's key when the hook last asked ...`, or `key: no expiry date is recorded ...` | What this machine has recorded about its key. The doctor sends no credential, so it cannot confirm that a key Thoth has not yet refused is still good; a key delivered without its expiry date reads "no expiry date is recorded" until Thoth warns or refuses. | WARNING (14 days or fewer) still passes: replace the key soon. PROBLEM fails the doctor (exit 1): section 6. From thoth 0.4.5 the line also reads `THOTH_API_KEY_EXPIRES_AT`, as `thoth health` does, and both say when it is set but not a date and time with a time zone (such as `2027-03-10T00:00:00Z`); such a value is not used (`thoth health --json`: `expires_at_env_unreadable`). |
+| An `enrolment:` line (thoth 0.4.5 or later): `enrolled <date> in fleet <id>`, `not enrolled`, or `failed: <code>`, with the machine's `endpoint id:` | Whether this machine has listed itself in the endpoint inventory with a fleet enrolment key (section 6A and `references/hook-only-and-enrolment.md`). `thoth health` reports the same under `registration`. | Information only: it never fails the doctor and never changes a decision. `not enrolled` or `failed` means the machine is not listed, not that it is ungoverned. |
 
 `thoth hook doctor` exits **1** when it prints any `PROBLEM` line (from 0.4.4 that includes an expired or refused
 key, where 0.4.3 exited 0) and 0 otherwise, so a script or a compliance check can rely on it. `thoth hook install claude-code` **refuses with exit 1 and writes nothing** when the host does not
@@ -92,7 +95,8 @@ dig +short enforce.<tenant>.<apex>
 
 - **Empty on a shared or trial workspace**: expected on 0.4.1 or earlier. No such name exists there, and those
   versions cannot reach those workspaces at all. There, decisions go through an SDK or, on thoth 0.4.2 or later, the
-  hook with `--runtime shared` (section 3A); the MCP proxy needs a dedicated deployment for now.
+  hook with `--runtime shared` (section 3A), and from thoth 0.4.5 the MCP proxy with `--runtime shared`
+  (`thoth-mcp-proxy`).
 - **Empty on a customer-hosted stack**: it is private DNS. Check the VPN or resolver the machine uses and ask the
   network team whether the zone is delegated to that resolver.
 - **Resolves, still fails**: `thoth hook verify-endpoint --tenant-id <tenant> --apex-domain <apex> --trust-bundle
@@ -144,19 +148,8 @@ who and when; do not treat it as a fault.
 
 ### Linux installer (`install-thoth-linux.sh`)
 
-macOS is the main target; Amazon Linux 2023 is the first Linux host to expect (x86_64 and arm64; only the x86_64 install
-was tested, by hand with the installer, and it is not yet in Aten's automated verification matrix). Debian 12, Ubuntu
-22.04 and 24.04 and Rocky 9 are supported. Amazon Linux 2 (glibc 2.26) and RHEL, Rocky and Alma 8 are not: the x86_64
-packages declare `glibc >= 2.34`. Do not promise other distributions.
-
-| The installer said | Cause | Fix |
-| --- | --- | --- |
-| Exit 62, "could not import the key into a temporary keyring", on Amazon Linux 2023 | An old copy of the installer treated gpg's harmless import warning ("update your preferences ... algorithm mismatch", gpg exit 2) as a failure. | Get the current installer from Aten and rerun. The current one ignores the import status and checks the exported key itself, so a wrong or extra key is still refused. |
-| Exit 62, "could not download ..." or "gpg is needed" | No route to `packages.atensecurity.com`, or `gpg` is not installed. | Fix the network path (proxy, firewall), or install `gpg` (`gnupg2` on dnf hosts), and rerun. |
-| Exit 60, "the downloaded key is refused" | The key file does not hold exactly one public primary key with the pinned fingerprint. | Stop. Do not install the key by hand. Check the base URL, then ask Aten; compare against the fingerprint you confirmed out of band. |
-| Exit 61 | Neither `apt` nor `dnf`/`yum` was found. | Use a supported distribution, or install the signed release binaries. |
-| Exit 3 | Not run as root. | Rerun as root (`sudo`). |
-| The package manager says it needs `glibc >= 2.34` or `libc6 (>= 2.34)` | An x86_64 host on Amazon Linux 2 or an EL8 distribution. | Not supported. Use a supported distribution; do not force the install. |
+macOS is the main target. For the supported distributions and the installer's exit codes (60, 61, 62, 3, and the
+`glibc >= 2.34` refusal), load `references/linux-installer.md`. Do not promise other distributions.
 
 ## 5. `thoth hook doctor` and settings sources
 
@@ -188,13 +181,20 @@ configuration profile reads `hook=failed`: use the file route (one managed sourc
   An expired, revoked or unknown key is refused with 401, and a key that does not cover the agent with 403. Thoth 0.4.4 or later names the key in the block message (section 2); 0.4.3 or earlier says "could not get a decision from the enforcer", not "could not authenticate", which means no credential was found. A key must carry
   `--permission execute`; an `--agent-id` key only works for its own agent id. These checks are covered by automated tests; Aten has not yet run them on a Mac enrolled in an MDM with a real expired key, so say so.
 - To rotate: create the new key, ship a key package with a higher version (and its `--expires-at`), let install and delivery copy it, then
-  `thothctl api-keys revoke` the old one. If a leak is suspected, revoke first. A person with a second factor runs
+  `thothctl api-keys revoke` the old one. If `thothctl api-keys create` fails after the request was sent (a timeout,
+  a closed connection, a server error), thothctl 0.4.5 or later says a key may have been created: find it with
+  `thothctl api-keys list` and revoke it before running the command again. The command never retries by itself. If a leak is suspected, revoke first. A person with a second factor runs
   these; you prepare the commands.
 - **Clock skew**: sign-in sessions and held-action approvals check expiry and sign-in time against the machine's
   clock (tokens last about five minutes). A drifting clock looks like a policy error. Check `date -u` against a
   trusted source and that NTP is running.
 - Per-user sign-in (`thoth auth login`) sessions on a customer-hosted keyless stack are not refreshed; the hook blocks
   at expiry. That is the reason pilots use an agent key.
+
+## 6A. A machine with only the hook, and enrolment
+
+Platform v0.6.53 or later decides a hook-only machine from its first call, in the agent's mode; contain one with no
+endpoint record by quarantining its agent or revoking its key. Enrolment (thoth 0.4.5): `references/hook-only-and-enrolment.md`.
 
 ## 7. Find the decision behind a refusal
 

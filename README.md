@@ -11,8 +11,8 @@ and `thothctl`).
 | `thoth-govern-agent` | Put an agent's tool calls behind Thoth with the Python, TypeScript or Go SDK, roll it out in observe mode, and verify the first decisions |
 | `thoth-policies` | Choose a profile, confirm tool declarations, write policy rules (`thoth_policy`, `thothctl governance policies`), move agents from observe to enforce, handle exceptions |
 | `thoth-configure` | Configure Thoth with Terraform, Pulumi, `thothctl` or the Thoth configuration MCP server, including team, sign-in security, fleets and endpoints |
-| `thoth-deploy-fleet` | Roll Thoth out to managed endpoints (Jamf Pro first, then Intune, Santa, Windows, Linux): check the hook's prerequisite, choose the credential path, run a pilot ring, learn a baseline, move from observe to enforce, roll back, and say plainly what Thoth cannot govern today |
-| `thoth-mcp-proxy` | Govern MCP servers used by Claude Desktop, Claude Code or Cursor with the `thoth` proxy, and manage the endpoints it runs on |
+| `thoth-deploy-fleet` | Roll Thoth out to managed endpoints (Jamf Pro first, then Intune, Santa, Windows, Linux): check the hook's prerequisite, choose the credential path, list machines with a fleet enrolment key, run a pilot ring, learn a baseline, move from observe to enforce, roll back, and say plainly what Thoth cannot govern today |
+| `thoth-mcp-proxy` | Govern MCP servers used by Claude Desktop, Claude Code or Cursor with the `thoth` proxy, on a dedicated or customer-hosted stack or on the shared runtime of a trial or self-serve workspace, and manage the endpoints it runs on |
 | `thoth-troubleshoot` | Tell a policy refusal from a service error or a billing limit, read a decision's explanation, resolve held actions, recover a quarantined agent or endpoint |
 | `thoth-debug-endpoint` | Diagnose a managed Mac or Linux machine that is blocked, ungoverned or failing a check: read the hook's block message, test whether the decision service is reachable, interpret the verify script and extension attribute, find the decision behind a refusal, rotate keys |
 

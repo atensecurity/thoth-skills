@@ -26,18 +26,37 @@ Read the current pages; install commands, release channels and flags change:
   (one guide for macOS, Windows and Linux; see `thoth-deploy-fleet`)
 - Choosing and verifying a release: https://docs.atensecurity.com/docs/deployments/release-channels.md
 
-The proxy needs a dedicated deployment for now. On a trial or self-serve
-workspace, govern agents with an SDK (`thoth-govern-agent`) or, for Claude
-Code, the hook with `--runtime shared` (`thoth-deploy-fleet`).
+Ask which stack the workspace is on, and the tenant ID:
 
-Ask the user for their tenant ID and apex domain. The proxy derives its
-enforcer and registration endpoints from `THOTH_TENANT_ID` and
-`THOTH_APEX_DOMAIN`; don't invent URL overrides.
+- **Trial or self-serve workspace** (thoth 0.4.5 or later): use the shared
+  runtime. **Register each agent in the workspace first** (dashboard Setup or
+  Agents, `preview_agent_registration`, or `thothctl init`): a wrapped server
+  runs as the agent named by its `--agent-id`, the server's name by default,
+  and an unregistered agent's calls are blocked with a message that says so.
+  Then `thoth wrap-config --runtime shared --tenant-id <tenant id> <config file>`,
+  or add `--runtime shared` to `thoth run`. It asks
+  `https://api.atensecurity.com` and never falls back to another runtime. It
+  cannot be combined with another `--apex-domain`, and is refused on a machine
+  that holds a trust bundle for the tenant (it belongs to a customer stack) or
+  whose admin policy closes the default domain. Thoth 0.4.4 or earlier has no
+  `--runtime shared` for the proxy: there, use an SDK (`thoth-govern-agent`)
+  or, for Claude Code, the hook with `--runtime shared` (`thoth-deploy-fleet`).
+- **Dedicated or customer-hosted stack** (the default, `--runtime dedicated`):
+  ask for the apex domain too. The proxy derives its enforcer and registration
+  endpoints from `THOTH_TENANT_ID` and `THOTH_APEX_DOMAIN`; don't invent URL
+  overrides. From thoth 0.4.5, on any apex other than the default, `thoth run`
+  needs the Aten-signed trust bundle for the tenant (`--trust-bundle <file>`,
+  or the standard location the hook uses) and refuses to start without a valid
+  one, sending nothing. Every request then uses the hook's pinned connection:
+  https only, no redirects and no proxy from the environment.
+
+`thoth status` and `thoth health` show which runtime each wrapped server uses.
 
 ## Workflow
 
 1. **Install and verify** the `thoth` binary from the release channel the
-   docs name, including its checksum verification step.
+   docs name, including its checksum verification step. On a trial or
+   self-serve workspace, register the agents first (above).
 2. **Back up the client configuration** (for example
    `claude_desktop_config.json`, `.mcp.json` or `.cursor/mcp.json`) before
    changing it.
@@ -63,13 +82,24 @@ organization tooling for endpoint keys, and validate on a pilot group first.
 If any guide tells you to deploy a `thoth-config.json`, it is out of date:
 `thoth` does not read that file, so don't build a rollout on it.
 
-Each machine running the proxy is an endpoint in a fleet. Fleets and their
-rollouts (`preview_fleet`, `thothctl fleets`, `thoth_fleet`) and single or
-bulk endpoint changes (`preview_endpoint`, `thothctl endpoints`) are managed
-as code: quarantine a device, or run it in `observe` before `enforce`. An
-endpoint can be turned off entirely only with Terraform or `thothctl`, never
-over MCP. A quarantined endpoint has every tool call refused until the
-quarantine is lifted.
+On a dedicated or customer-hosted stack, each machine running the proxy is an
+endpoint in a fleet. Fleets and their rollouts (`preview_fleet`,
+`thothctl fleets`, `thoth_fleet`) and single or bulk endpoint changes
+(`preview_endpoint`, `thothctl endpoints`) are managed as code: quarantine a
+device, or run it in `observe` before `enforce`. An endpoint can be turned off
+entirely only with Terraform or `thothctl`, never over MCP. A quarantined
+endpoint has every tool call refused until the quarantine is lifted. A
+signed-in admin makes those changes: an API key can raise an endpoint's mode
+but cannot lower it, add agents to it, or quarantine or release it
+(`key_loosening_needs_person`, platform v0.6.53 or later). A machine the proxy
+registers with a key starts in `enforce`, also in a dev environment; a
+signed-in admin sets it to observe.
+
+**In shared mode there is no endpoint or fleet.** The proxy does not register
+the machine as an endpoint or check in, so per-device quarantine and the
+endpoint and fleet controls above do not apply to it; agent quarantine, the
+kill switch and session isolation do. It also does not report tool inventory
+or resolve brokered secrets remotely.
 
 A rollout (`thothctl fleets deploy`, `preview_fleet`) is a record of the
 version a fleet should reach. Thoth does not install software on devices:
@@ -97,6 +127,7 @@ manager, so the client configuration holds a reference and not the value:
 which name a reference (for example `op://...` or `aws-sm://...`) and never
 contain the secret. Read https://docs.atensecurity.com/docs/mcp/proxy.md
 before setting one, and do not copy a secret into a command, a file or the chat.
+In shared mode (`--runtime shared`) the proxy does not resolve brokered secrets.
 
 ## Guardrails
 

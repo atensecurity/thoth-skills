@@ -79,15 +79,26 @@ export THOTH_API_KEY="<runtime execute key>"            # load from a secret man
   as the user `system` (Go SDK 0.1.25 or later, as Python and TypeScript do).
 - **`STEP_UP` pauses.** Let the SDK's approval flow resolve. Do not run the
   callback while a hold is pending, or after denial, expiry or an error.
-- **Two kinds of observe.** The Python SDK's local observe mode bypasses the
-  enforcer entirely, so nothing is decided or recorded; don't use it to
-  verify. An agent's server-side mode (`observe` or `enforce`, set with
-  `preview_enforcement_mode`, `thothctl agents mode set` or
-  `thoth_agent_enforcement`) is different: in `observe` Thoth evaluates and
-  records every action and lets it run, which is the safe way to roll an
-  agent out, and a new agent is recorded and allowed on its first call
-  (reason `observe_mode`). An organisation floor can force `enforce`; see
-  `thoth-policies`. Switch to `enforce` once the decisions look right.
+- **Observe is set in the workspace, not in code.** An agent's mode
+  (`observe` or `enforce`) is set in Thoth for the agent: in the dashboard,
+  with `preview_enforcement_mode`, `thothctl agents mode set --agent-id <id>
+  --mode observe` or the Terraform resource `thoth_agent_enforcement`. A
+  signed-in admin makes that change; an API key cannot move an agent toward
+  observe, and the organisation floor can forbid it (see `thoth-policies`). In
+  `observe` Thoth evaluates and records every action and answers `ALLOW`, which
+  is the safe way to roll an agent out; a new agent is recorded and allowed on
+  its first call (reason `observe_mode`). Switch to `enforce` once the
+  decisions look right.
+- **The SDK's enforcement option is a label only** (from the SDK releases after
+  Python 0.10.0, TypeScript 0.6.0 and Go 0.1.26; a breaking change). The SDK
+  always applies Thoth's decision: `BLOCK` refuses, `STEP_UP` holds until a
+  person decides, whatever `enforcement=` / `enforcement:` / `Enforcement` says.
+  Code that sets observe against an agent that enforces in Thoth now has those
+  calls blocked or held; set the agent's mode in the workspace instead. Set to
+  anything other than `block`, the SDK logs one warning. The Go SDK no longer
+  reads `THOTH_ENFORCEMENT_MODE` or `THOTH_ENFORCEMENT`. Earlier SDK versions
+  with observe set in code asked Thoth and then ran the tool whatever it
+  answered; don't use that to verify, and don't rely on it.
 - Keep secrets and unnecessary personal data out of tool arguments, results
   and metadata.
 
@@ -107,7 +118,10 @@ export THOTH_API_KEY="<runtime execute key>"            # load from a secret man
    - one permitted call runs and returns its result;
    - one refused call never executes its callback;
    - both decisions appear in decision history with the expected reason,
-     agent, actor and session.
+     agent, actor and session. On platform v0.6.53 or later Thoth records
+     every decision itself, so a decision is there even if the SDK's own event
+     was lost; the SDK's event adds the outcome, such as how long the action
+     took, and never changes what Thoth decided.
 5. Add further tools one at a time, repeating the verification. Re-verify
    after changing tools, policies, SDK versions or identity handling.
 
