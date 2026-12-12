@@ -78,7 +78,7 @@ admin confirms each in the browser),
 `list_tool_inventory`, `list_profiles`, `preview_tool_declaration`,
 `preview_profile_selection`, `preview_enforcement_mode`, `preview_agent_quarantine`, `preview_kill_switch`,
 `list_discovered_agents`, `preview_discovered_agent`, `get_slack_approvals`,
-`list_slack_reviewer_candidates`, `preview_slack_approvals`, `get_approvers` (on platform v0.6.51 or later it also reads `approver_without_verified_email`: how an approver whose email Thoth cannot verify is treated; a read, not a setting),
+`list_slack_reviewer_candidates`, `preview_slack_approvals`, `list_slack_links` and `preview_slack_link_removal` (customer-hosted with its own Slack app, platform v0.6.54; org admins; only the owner links, with `thothctl slack link`), `get_approvers` (on platform v0.6.51 or later it also reads `approver_without_verified_email`: how an approver whose email Thoth cannot verify is treated; a read, not a setting),
 `list_approver_candidates`, `preview_approvers` (signed-in admins; the approver list for a
 workspace without Slack: an empty list means nobody can approve, so removing every approver
 needs `clear` and the user's explicit say-so), `get_data_handling`,
@@ -191,7 +191,7 @@ organization admin to approve or reject), `org floor` (`get`, `set --mode enforc
 `recommend`, `confirm`), `exceptions` and `exceptions artifacts`, `agents mode`,
 `agents quarantine` and `agents baseline` (learn, review, accept or decline an
 agent's behavioural baseline; it proposes and never switches an agent to enforce),
-`endpoints`, `fleets`, `kill-switch` (needs `--confirm`), `team`, `slack`,
+`endpoints`, `fleets`, `kill-switch` (needs `--confirm`), `team`, `slack` (`link`, `links list`, `links unlink` on customer-hosted with its own Slack app: thothctl 0.4.6),
 `settings` (`security`, `data-handling`, `recipient-policy`, `secret-broker`,
 `decision-stream`), `api-keys`, `decisions`, `investigate`, `reports`, `evidence`
 (chain, verify, bundle and signed packs), `model-artifacts` (register, verify

@@ -4,6 +4,16 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.1.25 - 2026-12-12
+
+The skills follow thothctl 0.4.6 and platform v0.6.54.
+
+- **When a hold expires, and retrying an approved call.** The policy and troubleshooting skills say how long a held action waits (15 minutes, or 5 when Thoth's risk model also called for review), that an expired hold is listed as expired and needs a new call, and that an approved call retried in the same session runs once before the hold would have expired. They explain why a retry can be held again, and never change a call to get past a hold.
+- **Slack approvals on a customer-hosted deployment.** With your own Slack app connected, each approver links their Slack account with `/thoth link` and `thothctl slack link`, and the skills show how to list and remove links. A link grants nothing without the approver list, and approving from Slack stays off until a signed-in org admin turns it on; the skills never turn it on for you. Aten's official Slack app on a customer-hosted deployment is planned, not available.
+- **An approved scope.** The troubleshooting skill now says that an approved scope lets an agent's calls pass the identity check in enforce, and that letting a tool run without a hold needs a policy rule an org admin approves.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.1.24 - 2026-12-12
 
 The skills follow thoth and thothctl 0.4.6, the Terraform and Pulumi providers 0.1.28 and platform v0.6.54.

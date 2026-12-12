@@ -35,6 +35,37 @@ provider), or when a person is told someone else must approve.
   `thoth_agent_enforcement` `after_decline`) can only be made stricter with an API key
   (`raise` < `stop` < `quarantine`; a shorter `after_decline_minutes` is softer); a
   signed-in admin softens it. Platform v0.6.53 or later.
+- A hold expires 15 minutes after it is raised, or 5 when Thoth's risk model also
+  called for review. On platform v0.6.54 or later every hold records `expires_at`,
+  and a pending hold past it is listed as `expired`: it can no longer be approved and
+  its action did not run. `thothctl approvals list` and `approvals get` (0.4.6 or
+  later) print it as `Expires`; `--status pending` leaves expired holds out and
+  `--status expired` lists them. An expired hold needs a new call, not an approval.
+- When the caller does not wait for the decision (the Claude Code hook by default, or
+  an MCP client after the proxy returns the held action), the user retries the call
+  after approval. On platform v0.6.54 or later the same call (same agent, user,
+  endpoint, session, tool and argument values, held for the same reason under the same
+  policy) runs once if retried before the hold would have expired; its decision is
+  `ALLOW` with reason `approved_hold_retry` and names the approval. A second retry is
+  held again, a call policy now refuses is still refused, and an approval is never
+  reused for a hold raised by a declined action, a session rule, an outside or
+  unresolved recipient, a sequence of calls or a quarantine. When the hook hashes tool
+  arguments, the retry matches only with `THOTH_DATA_HANDLING_SALT` set (or the hook
+  installed with `--wait-seconds`). Never retry for the user to get around a hold;
+  retry only the approved call, once.
+- On a customer-hosted deployment with its own Slack app connected (platform v0.6.54,
+  `slack_approvals` mode `self_hosted`, off by default), a person decides from Slack
+  only as themselves: they run `/thoth link` in Slack and enter the one-time code with
+  `thothctl slack link <code>` (thothctl 0.4.6; a fresh sign-in whose verified email
+  matches the Slack account; refused with an API key). A link lasts 30 days and grants
+  nothing alone: the person must also be on the approver list. `thothctl slack links
+  list` and `slack links unlink` show and remove links (an org admin sees and removes
+  anyone's; MCP `list_slack_links`, `preview_slack_link_removal`). A linked approver can
+  deny from Slack; approving from Slack is off until a signed-in org admin with a fresh
+  sign-in sets `held_action_slack_approval` to `allow` (`preview_org_security_settings`).
+  A key, and so Terraform or Pulumi, can only set it back to `require_fresh_sign_in`.
+  It is the admin's decision; never turn it on for them. Aten's official Slack app on a
+  customer-hosted deployment is planned, not available.
 - The Claude Code hook labels a call that writes to a place that runs code later
   (a git hook, shell start-up file, MCP or hook configuration, CI workflow) as
   `persistence_write`, and the enforcer holds it (reason `persistence_write_step_up`;
