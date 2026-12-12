@@ -108,8 +108,9 @@ screening with the user's own reason, or activate once provenance is verified an
 or was waived; never claim screening or provenance results yourself), `preview_endpoint` (quarantine endpoints or set
 them to observe or enforce, one or up to 200 at a time; lift one quarantine), `preview_fleet` (create, update or delete a
 fleet; record, pause or roll back its rollout. A rollout is a record of the version a fleet should reach: Thoth does not install software on devices, your MDM does, and the record does not change as devices do), `preview_device_governance` (MDM sync; MDM and browser
-providers on or off; browser policies on, off, observe or enforce), `preview_agent_registration`
-(register an agent or change its name or owner; it never grants tools), `preview_session_response`
+providers on or off; browser policies on, off, observe or enforce; from v0.6.54 and thothctl 0.4.6 a `monitor` policy
+writes nothing to the browser and `browser sync` prints `would block:`), `preview_agent_registration` (register an agent
+or change its name or owner; it never grants tools; a new agent's start mode: `thoth-policies`), `preview_session_response`
 (isolate a session, which stops only that session unless `quarantine_agent` also quarantines its agent;
 release it; re-simulate it; or acknowledge a violation),
 `preview_api_key_revocation` (revoke a

@@ -25,7 +25,8 @@ customer MDM tenant.** Say so, and start with one machine.
   `agents mode set --mode enforce`, `kill-switch`, `api-keys revoke`, removing managed settings.
 - Never switch an agent to enforce yourself, and never accept a baseline report yourself. Both are decisions for a
   person with a second factor.
-- Keep enforcement fail-closed. Never add a path that runs a tool when Thoth cannot be reached.
+- Keep enforcement fail-closed. Never add a path that runs a tool when Thoth cannot be reached; the hook's own
+  observe-only allowance during an outage (thoth 0.4.6) is built in. Never put an agent in observe to ride one out.
 
 ## 1. Gate: which runtime does the hook talk to, and can it reach it?
 
@@ -58,7 +59,8 @@ not been run end to end by Aten against a live shared workspace as of this skill
        is private DNS, so check VPN or the resolver). A shared or trial workspace has no such name; on 0.4.1 or earlier,
        decisions go through an SDK (`thoth-govern-agent`).
 3. A customer apex also needs the Aten-signed trust bundle for the tenant (from Aten). Without it the hook blocks
-   every call.
+   every call. Check each bundle with `thoth hook trust-bundle verify-live` before distributing it, and read about the
+   decision receipt key, in `references/kit-and-trust-bundle.md`.
 4. Claude Code must be 2.1.295 or later and the hook entry must carry `"onFailure": "block"`. Older versions fail
    **open** when the hook crashes or times out. Check `claude --version` on a pilot Mac.
 
@@ -76,10 +78,11 @@ credential, even in observe mode. Deploying the hook before this is decided lock
 | Path | Use when | Facts |
 | --- | --- | --- |
 | **Team agent key plus each person's own email as `THOTH_USER_ID`** | A trusted pilot now | One key bound to **one agent**, `--permission execute` only, with an expiry. The email is a label the user can edit, not proof of identity. The key file sits in the user's home, so the user's own processes (including anything Claude Code launches) can read it: say this to the pilot group. |
-| Per-user sign-in (`thoth auth login`, SSO) | Not yet on a customer-hosted keyless stack | Sessions there last about five minutes and are not refreshed today, so the hook would block at every expiry. Planned, not available for laptops. |
+| Per-user sign-in (`thoth auth login`, SSO) | Not yet on a customer-hosted keyless stack | The hook uses a sign-in only when installed with `--credential session` (thoth 0.4.6 or later), and then never a key. It does not renew a sign-in, so on a keyless stack it would block at expiry. Planned, not available for laptops; `thothctl`'s own working session does not change this. |
 | `THOTH_USER_ID` alone | Never | It names a user but is no credential. |
 
-On the shared runtime the key must cover the registered agent (an agent-bound key, or a workspace key); a key bound to
+From thoth 0.4.6 the hook sends only the agent's key, never a saved sign-in (earlier versions decided as whoever had
+signed in on the machine; see the reference). On the shared runtime the key must cover the registered agent (an agent-bound key, or a workspace key); a key bound to
 another agent is refused with `the API key does not cover this agent`. Never use an `--organization` key for developers. Fleet- or endpoint-scoped keys need runtime context on each
 request and have not been verified with the hook: use an agent-bound key. A **fleet enrolment key** (thoth 0.4.5 or
 later, dedicated or customer-hosted only) is not a credential for decisions: it only lets a machine list itself in the
@@ -100,7 +103,8 @@ Check only its shape: `python3 -c "import json;print(sorted(json.load(open('/pat
 ## 4. Deploy, macOS with Jamf Pro (do on ONE Mac first)
 
 Smart Groups and scopes start with the administrator's own Mac. Use the kit's `macos/jamf/PILOT_RUNBOOK.md` as the
-detailed script; the order is:
+detailed script; without Jamf or Intune, and for the warning that the managed hook covers **every account on the
+Mac**, read `references/kit-and-trust-bundle.md`. The order is:
 
 1. **Binaries**: the notarized `thoth-macos-universal.pkg` from the release. It installs root-owned `thoth` and
    `thothctl` in `/usr/local/bin` (mode 755). Verify the package once on an admin machine:
@@ -125,7 +129,7 @@ detailed script; the order is:
    hook policy, `$9` agent id. It writes `/Library/Application Support/ClaudeCode/managed-settings.json` (the hook,
    `allowManagedHooksOnly`) and a state file; it refuses a managed settings file it did not write (exit 20).
 4. **Per-user delivery**: policy script `deliver-thoth-credentials.sh` with `$4` `dscl` (default, reads the user's
-   email) or `shortname` and `$5` the email domain for `shortname`. As root it reads the root-only key and then writes
+   email) or `shortname` and `$5` the email domain for `shortname` (an explicit address: the reference). As root it reads the root-only key and then writes
    `~/.thoth/proxy_api_key.json` and the user's `~/.claude/settings.json` `env` block **as the user**. It exits 40 if
    there is no usable email, 41 for a `settings.json` it did not write, 43 for a symbolic link where a folder
    belongs. Run configure and deliver **daily and at login**. With the enrolment key installed, each deliver run also

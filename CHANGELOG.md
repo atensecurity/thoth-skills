@@ -4,6 +4,20 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.1.24 - 2026-12-12
+
+The skills follow thoth and thothctl 0.4.6, the Terraform and Pulumi providers 0.1.28 and platform v0.6.54.
+
+- **The Claude Code hook sends the agent's key.** From thoth 0.4.6 the hook never uses a sign-in saved on the machine, unless it is installed with `--credential session` for a deployment where each developer signs in. The endpoint skills explain the new message when a machine has no agent key, the credential line in `thoth hook doctor`, and why decisions on an admin's Mac used to be made as that admin.
+- **An agent in observe keeps working when Thoth cannot be reached.** The endpoint skills explain the line the hook prints when it lets such a call through, what still blocks, and that a dedicated or customer-hosted deployment needs a trust bundle with its decision receipt key, which needs thoth 0.4.6 on every machine first. They still never add a fallback of their own, and never put an agent in observe to ride out an outage.
+- **Self-protection refusals.** The skills explain the hook's new refusal messages, which name the program, what matched and the rule, and say not to rewrite a command to slip past one.
+- **Check a trust bundle before you distribute it.** The rollout skill runs `thoth hook trust-bundle verify-live` before a bundle goes to machines, and the endpoint skill reads the doctor's new expiry and next-key warnings.
+- **New agents and enforce.** A brand-new agent registered without a mode starts in observe, and switching an agent to enforce is refused while it has no approved scope. The policy, configuration and troubleshooting skills say what to set, and what `agent_scope_required_for_enforce` and `agent_history_unavailable` mean.
+- **Signing in to a customer-hosted deployment.** `thothctl auth login` lasts a working session there, `thothctl auth logout` ends it, and the sign-in shows whether it carries a verified email. Per-user sign-in for the hook on laptops stays planned, not available. Key files saved by `api-keys create --json` work with `--org-api-key-file`.
+- **Browser policies in monitor block nothing,** and the enterprise kit's one-Mac path, its warning that the managed hook covers every account on a Mac, and explicit account and email for credential delivery are in the rollout skill.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.1.23 - 2026-12-11
 
 The skills follow thoth and thothctl 0.4.5, platform v0.6.53 and the SDK releases that follow Python 0.10.0, TypeScript 0.6.0 and Go 0.1.26.

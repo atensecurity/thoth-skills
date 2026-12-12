@@ -63,6 +63,9 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
   `observe_mode` and `get_observe_summary` counts what enforcing would have held.
   A call missing who is acting, which agent it is or which session it belongs to
   is still refused. Switching to `enforce` stays the person's choice.
+- **New agents start in observe; `enforce` needs a scope** (platform v0.6.54
+  or later). Load `references/modes-and-scope.md` before registering an agent,
+  switching one to enforce, or reading `agent_scope_required_for_enforce`.
 - **Organisation floor.** An org admin can require every agent to enforce.
   With the floor on, an agent stored as `observe` runs in `enforce` anyway,
   and registering an agent in `observe`, or switching one to it, is refused
@@ -150,7 +153,8 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
        an active rule waits as a pending replacement while the active rule
        keeps deciding.
      - `thoth_agent_enforcement` sets an agent's mode (`observe` or
-       `enforce`).
+       `enforce`; `enforce` needs an approved scope first
+       (`references/modes-and-scope.md`).
      - `thoth_policy_bundle` manages versioned OPA or Cedar policy bundles
        for runtime sidecar enforcement, when the team writes its own rules in
        those languages.

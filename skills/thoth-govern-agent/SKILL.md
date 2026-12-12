@@ -87,8 +87,12 @@ export THOTH_API_KEY="<runtime execute key>"            # load from a secret man
   observe, and the organisation floor can forbid it (see `thoth-policies`). In
   `observe` Thoth evaluates and records every action and answers `ALLOW`, which
   is the safe way to roll an agent out; a new agent is recorded and allowed on
-  its first call (reason `observe_mode`). Switch to `enforce` once the
-  decisions look right.
+  its first call (reason `observe_mode`). On platform v0.6.54 or later a
+  brand-new agent registered without a mode starts in observe (or enforce
+  under an enforce organisation floor). Switch to `enforce` once the
+  decisions look right; Thoth refuses the switch with
+  `agent_scope_required_for_enforce` while the agent has no approved scope
+  (see `thoth-policies`), and a scope the SDK sends per call does not count.
 - **The SDK's enforcement option is a label only** (from the SDK releases after
   Python 0.10.0, TypeScript 0.6.0 and Go 0.1.26; a breaking change). The SDK
   always applies Thoth's decision: `BLOCK` refuses, `STEP_UP` holds until a

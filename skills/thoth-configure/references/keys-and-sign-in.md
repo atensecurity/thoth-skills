@@ -57,5 +57,26 @@ thothctl 0.4.5 or later works out where the sign-in returns to. With 0.4.4, also
 administrator gives you to `auth login`, and set `WORKOS_REDIRECT_URI` to the same value for commands that sign in
 again, such as `api-keys create` (0.4.4 refuses without them: `redirect_uri is not an allowed CLI callback`). From
 0.4.5 every command that connects takes `--redirect-uri`, which wins over the variable; when a deployment refuses
-the return address, the message says so and names both. The sign-in is short-lived and not renewed, so have the next
-command ready before signing in.
+the return address, the message says so and names both.
+
+**How long a sign-in lasts.** With thothctl 0.4.6 and platform v0.6.54 or later, on a deployment that uses keyless
+sign-in and requires a fresh sign-in for sensitive actions, `thothctl auth login` lasts a working session: 6 hours
+from the sign-in by default (the deployment can set 15 minutes to 12 hours), never extended. `thothctl` renews it
+silently, prints when it ends, and when it ends says why and asks for `thothctl auth login`. Creating keys, changing
+security settings or policies, and approvals still need a fresh sign-in first. Each renewal is checked with the
+identity provider, so removing the person or ending their session stops it. `thothctl auth logout` ends the session on
+the server and deletes the saved file. On any other deployment, or with an older thothctl or platform, the sign-in is
+short-lived (about five minutes) and not renewed, so have the next command ready before signing in. The Claude Code
+hook never renews a sign-in (`thoth-deploy-fleet`).
+
+**Which email Thoth sees.** From thothctl 0.4.6, `thothctl auth login` prints `email:` beside `subject:`: the email
+when the sign-in token carries it marked verified, or "not in token". `--json` adds `user_email`. Without a verified
+email, approvals cannot check the person against whoever raised a held action, and an approval of a hold raised
+under an email is refused with a message that says the sign-in carries no verified email (platform v0.6.54 or later).
+That is fixed in the identity provider, not in Thoth.
+
+**Key files.** From thothctl 0.4.6, `--org-api-key-file` (`THOTH_ORG_API_KEY_FILE`) and `api-keys authorize
+--api-key-file` accept the file `thothctl api-keys create --json > key.json` saves, as well as a file holding only the
+key. An empty file, JSON without an `api_key` string, or more than one key is refused with a message naming the file
+and the reason, never its contents. Never print the file to check it. `thothctl api-keys list` shows who created each
+key.

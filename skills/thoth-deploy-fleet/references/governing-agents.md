@@ -73,8 +73,9 @@ State each as "planned, not available" and give no date. Do not build a plan tha
   device-held enrolment credential instead of a key a person creates. (Fleet enrolment with a key an admin creates,
   above, lists a machine; it does not do this.)
 - Risk profiles built from endpoint telemetry about what an agent does.
-- Per-user sign-in sessions for the hook that last longer than about five minutes on a customer-hosted keyless
-  stack (see `thoth-deploy-fleet`, credential path).
+- Per-user sign-in for the hook on a customer-hosted keyless stack: the hook does not renew a sign-in, so it would
+  block when the sign-in token expires (see `thoth-deploy-fleet`, credential path). `thothctl`'s own working session
+  (thothctl 0.4.6, platform v0.6.54 or later) does not change this.
 - Whether `kill-switch` also stops an agent that is **not registered** has not been verified. Do not promise it. An
   endpoint quarantine cannot apply to a machine with no endpoint record.
 

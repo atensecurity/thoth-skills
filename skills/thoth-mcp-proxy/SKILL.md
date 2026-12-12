@@ -48,7 +48,12 @@ Ask which stack the workspace is on, and the tenant ID:
   needs the Aten-signed trust bundle for the tenant (`--trust-bundle <file>`,
   or the standard location the hook uses) and refuses to start without a valid
   one, sending nothing. Every request then uses the hook's pinned connection:
-  https only, no redirects and no proxy from the environment.
+  https only, no redirects and no proxy from the environment. A bundle that
+  carries the deployment's decision receipt key needs thoth 0.4.6 or later:
+  0.4.5 refuses it, so `thoth run` would not start. Update thoth on every
+  machine before such a bundle is installed. The receipt key changes nothing
+  about the proxy's decisions: it lets the Claude Code hook keep an agent in
+  observe working while the enforcer cannot be reached.
 
 `thoth status` and `thoth health` show which runtime each wrapped server uses.
 

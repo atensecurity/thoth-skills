@@ -1,6 +1,6 @@
 ---
 name: thoth-debug-endpoint
-description: "Diagnose a managed endpoint where Thoth or the Claude Code hook is not working: every tool call blocked, 'Thoth is not configured for this session', 'could not authenticate', 'this machine's Thoth key was not accepted', enforcer_transport_error, an extension attribute or verify script reporting untrusted, hook-failed, key-expiring, key-expired or key-rejected, thoth hook doctor failures and its reachability check, the shared trial runtime mode and its refusals, endpoint_not_registered, a machine with only the hook, fleet enrolment, managed versus user settings, key expiry, clock skew, drift after a Privileges session, or finding the decision behind a refusal. Gives a symptom-to-cause tree driven by real commands. Use when an administrator says a Mac or Linux machine is blocked, ungoverned, unhealthy or failing a compliance check after a Thoth rollout."
+description: "Diagnose a managed endpoint where Thoth or the Claude Code hook is not working: every tool call blocked, 'Thoth is not configured for this session', 'could not authenticate', 'this machine has no agent key for the hook', 'this machine's Thoth key was not accepted', a self-protection refusal, a call allowed in observe while Thoth was unreachable, enforcer_transport_error, an extension attribute or verify script reporting untrusted, hook-failed, key-expiring, key-expired or key-rejected, thoth hook doctor failures and its reachability check, the shared trial runtime mode and its refusals, endpoint_not_registered, a machine with only the hook, fleet enrolment, managed versus user settings, key expiry, clock skew, drift after a Privileges session, or finding the decision behind a refusal. Gives a symptom-to-cause tree driven by real commands. Use when an administrator says a Mac or Linux machine is blocked, ungoverned, unhealthy or failing a compliance check after a Thoth rollout."
 license: Apache-2.0
 metadata:
   author: Aten Security
@@ -41,7 +41,9 @@ Every block is exit code 2 with a reason on stderr. Match the text.
 | The hook said | Cause | Check and fix |
 | --- | --- | --- |
 | `Thoth is not configured for this session: set THOTH_TENANT_ID and THOTH_USER_ID (an email address)` | Tenant id or user id missing in Claude Code's environment. The hook reads both **only** from its environment or `--tenant-id` and `--user-id`. | Tenant id comes from managed settings `env`; the email from the user's `~/.claude/settings.json` `env`. Check the keys exist (`python3 -c "import json;print(json.load(open('FILE')).get('env',{}).keys())"`), never the values of a key file. |
-| `Thoth could not authenticate (missing runtime credential ...)` | No usable credential. Order: session token (`THOTH_AUTH_TOKEN_FILE` or the default session file), then `THOTH_API_KEY`, `THOTH_API_KEY_FILE`, `~/.thoth/proxy_api_key.json`. | `ls -l ~/.thoth/proxy_api_key.json` (owner the user, `-rw-------`; folder `drwx------`). Missing: the delivery policy has not run or exited 40, 41 or 43. Expired or revoked key: section 6. |
+| `Thoth hook: this machine has no agent key for the hook ...` (thoth 0.4.6 or later), or `Thoth could not authenticate (missing runtime credential ...)` (0.4.5 or earlier) | No usable credential. From 0.4.6 the hook sends only the agent's key (`THOTH_API_KEY`, `THOTH_API_KEY_FILE`, `~/.thoth/proxy_api_key.json`), never a saved sign-in, unless installed with `--credential session`. `A saved Thoth sign-in was found` means someone signed in here but the hook uses keys. | `thoth hook doctor` names the credential the next call uses. `ls -l ~/.thoth/proxy_api_key.json` (owner the user, `-rw-------`; folder `drwx------`). Missing: the delivery policy has not run or exited 40, 41 or 43. Expired or revoked key: section 6. Never switch to `--credential session` to get past this; see `references/credentials-and-outages.md`. |
+| `Thoth refused this command: ... (Rule: ...)` | The hook's self-protection (thoth 0.4.6 names the program, what matched and the rule). | Expected, not tunable. Never rewrite a command to slip past it. `references/credentials-and-outages.md`. |
+| `Thoth could not be reached, so <tool> was allowed because this agent is in observe mode; ...` (thoth 0.4.6 or later; the tool **ran**) | The enforcer was unreachable and the machine kept a decision signed by Thoth, under 12 hours old, saying the agent is in observe. | Expected. Fix reachability (section 3). Enforce and containment still block. Never put an agent in observe to get past an outage. `references/credentials-and-outages.md`. |
 | `this machine's Thoth key was not accepted (it may have expired or been revoked), so the call was not run ...`, or `this machine's Thoth key was not accepted for this call ...` (thoth 0.4.4 or later; with a sign-in the text says `Thoth sign-in`) | Thoth refused the credential. The first message is the same for an expired, a revoked and an unknown key, because Thoth answers all three alike; the hook adds the expiry date only when the date was delivered with the key. "For this call" means the key was not accepted for this agent or workspace. The decision is recorded with the reason `enforcer_credential_rejected` (401) or `enforcer_credential_not_authorized` (403). Thoth 0.4.3 or earlier shows the same fault as `Thoth could not get a decision from the enforcer (enforcer_http_error)`. | Section 6. Every call stays blocked until an admin delivers a new key (or the person signs in again). Nothing lets the call through, and do not look for a way to. |
 | `Thoth could not get a decision from the enforcer (enforcer_transport_error)` | The hook could not reach, or could not trust, the decision service. | Section 3. Do this before suspecting the key. |
 | `shared runtime not allowed: ...` (thoth 0.4.2 or later, hook installed with `--runtime shared`) | The machine may not use the shared runtime: a trust bundle for the tenant is on it (a customer stack's machine), the file where a bundle would be cannot be read, the administrator's `hook-policy.json` does not allow the default domain, or the tenant id is not one DNS label. | Section 3A. Do not delete a trust bundle to make this go away: it means the machine belongs to a customer stack, so install the hook without `--runtime shared`. |
@@ -73,6 +75,7 @@ the enterprise kit puts it). Read the lines it prints:
 | `PROBLEM: the shared runtime host api.atensecurity.com does not resolve ...` | A shared-runtime hook cannot resolve the shared host. | DNS, a VPN, or a resolver that blocks `atensecurity.com`. |
 | `note: THOTH_TENANT_ID is not set in this shell or in this file's env block ...` | Nothing was checked. | Set the tenant id where you run it, or fix the `env` block. |
 | A `key:` line (thoth 0.4.4 or later): `key: expires on <date> ...`, `key: WARNING: this machine's key expires in ...`, `key: PROBLEM: this machine's key expired on ...`, `key: PROBLEM: Thoth did not accept this machine's key when the hook last asked ...`, or `key: no expiry date is recorded ...` | What this machine has recorded about its key. The doctor sends no credential, so it cannot confirm that a key Thoth has not yet refused is still good; a key delivered without its expiry date reads "no expiry date is recorded" until Thoth warns or refuses. | WARNING (14 days or fewer) still passes: replace the key soon. PROBLEM fails the doctor (exit 1): section 6. From thoth 0.4.5 the line also reads `THOTH_API_KEY_EXPIRES_AT`, as `thoth health` does, and both say when it is set but not a date and time with a time zone (such as `2027-03-10T00:00:00Z`); such a value is not used (`thoth health --json`: `expires_at_env_unreadable`). |
+| thoth 0.4.6 or later: opening expiry warnings (no next key in the bundle; bundle, key and enrolment key expiring within 7 days of each other), the credential the next call will use, and the bundle's decision receipt key fingerprint | What will stop the machine on a known date, which credential the hook sends, and whether an observe agent can keep working during an outage. | Warnings only; the exit code is unchanged. Read `references/credentials-and-outages.md`. |
 | An `enrolment:` line (thoth 0.4.5 or later): `enrolled <date> in fleet <id>`, `not enrolled`, or `failed: <code>`, with the machine's `endpoint id:` | Whether this machine has listed itself in the endpoint inventory with a fleet enrolment key (section 6A and `references/hook-only-and-enrolment.md`). `thoth health` reports the same under `registration`. | Information only: it never fails the doctor and never changes a decision. `not enrolled` or `failed` means the machine is not listed, not that it is ungoverned. |
 
 `thoth hook doctor` exits **1** when it prints any `PROBLEM` line (from 0.4.4 that includes an expired or refused
@@ -87,22 +90,19 @@ customer's network. Run `thoth hook doctor` afterwards. **Do not use it** to get
 machine that is in use, to hide a wrong tenant id or apex, or because install "refused": the refusal is the hook
 telling you every tool call would block. Ask the person before suggesting it.
 
-**Thoth 0.4.1 or earlier (no doctor check), and as a fallback:** test the name by hand.
+**Thoth 0.4.1 or earlier (no doctor check), and as a fallback:** test the name by hand: `dig +short
+enforce.<tenant>.<apex>`.
 
-```bash
-dig +short enforce.<tenant>.<apex>
-```
-
-- **Empty on a shared or trial workspace**: expected on 0.4.1 or earlier. No such name exists there, and those
-  versions cannot reach those workspaces at all. There, decisions go through an SDK or, on thoth 0.4.2 or later, the
-  hook with `--runtime shared` (section 3A), and from thoth 0.4.5 the MCP proxy with `--runtime shared`
-  (`thoth-mcp-proxy`).
+- **Empty on a shared or trial workspace**: expected; no such name exists there, and 0.4.1 or earlier cannot reach
+  those workspaces. Use an SDK, the hook with `--runtime shared` (thoth 0.4.2 or later, section 3A), or the MCP proxy
+  with `--runtime shared` (thoth 0.4.5 or later, `thoth-mcp-proxy`).
 - **Empty on a customer-hosted stack**: it is private DNS. Check the VPN or resolver the machine uses and ask the
   network team whether the zone is delegated to that resolver.
 - **Resolves, still fails**: `thoth hook verify-endpoint --tenant-id <tenant> --apex-domain <apex> --trust-bundle
   <PATH>` connects **without sending a credential** and says whether the endpoint's key matches your trust bundle.
   A pin mismatch aborts the TLS handshake and the message names the key problem, not "unreachable". A custom apex
-  needs the Aten-signed bundle for that tenant; a missing, expired or wrong-tenant bundle blocks every call.
+  needs the Aten-signed bundle for that tenant; a missing, expired or wrong-tenant bundle blocks every call. Check a
+  new bundle with `thoth hook trust-bundle verify-live <FILE>` (thoth 0.4.6) before it is distributed.
 - **Timeout**: the hook waits `THOTH_HOOK_TIMEOUT_MS` (default 4000, at most 8000). A slow link can exceed it.
 
 ## 3A. The shared runtime (thoth 0.4.2 or later)
@@ -188,8 +188,8 @@ configuration profile reads `hook=failed`: use the file route (one managed sourc
 - **Clock skew**: sign-in sessions and held-action approvals check expiry and sign-in time against the machine's
   clock (tokens last about five minutes). A drifting clock looks like a policy error. Check `date -u` against a
   trusted source and that NTP is running.
-- Per-user sign-in (`thoth auth login`) sessions on a customer-hosted keyless stack are not refreshed; the hook blocks
-  at expiry. That is the reason pilots use an agent key.
+- The hook never renews a sign-in, so per-user sign-in on a customer-hosted keyless stack would block at expiry. That
+  is why pilots use an agent key (`references/credentials-and-outages.md`).
 
 ## 6A. A machine with only the hook, and enrolment
 
