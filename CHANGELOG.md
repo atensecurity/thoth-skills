@@ -4,6 +4,8 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+- **Enterprise overview.** A new skill, `thoth-enterprise-overview`, tells your agent what an Enterprise deployment is, what to have ready, the order of the work and which skill covers each part. The detailed onboarding pack for a deployment comes from Aten with the enterprise deployment kit. It links the page at https://docs.atensecurity.com/docs/deployments/enterprise-onboarding, from which your coding agent installs the skills and your kit, checking each first.
+
 ## 0.1.25 - 2026-12-12
 
 The skills follow thothctl 0.4.6 and platform v0.6.54.
@@ -55,7 +57,7 @@ Update: `claude plugin update thoth@atensecurity`, or run the install script aga
 
 Two skills follow the SDK releases of 11 December 2026 (Python 0.10.0, TypeScript 0.6.0, Go 0.1.26).
 
-- **Govern an agent** no longer tells you to set `THOTH_FAIL_OPEN`. Fail-open is off by default and is set in code only; the SDKs no longer read that variable.
+- **Govern an agent** no longer tells you to turn on fail-open with an environment variable. Fail-open is off by default and is set in code only; the SDKs no longer read an environment variable for it.
 - **Troubleshoot** says that a rate-limited check (HTTP 429) always blocks the call, whether or not fail-open is on.
 
 The install script also handles a machine that already has the Thoth plugin. (0.1.20 was prepared with this change and never published; it is part of this release.)
