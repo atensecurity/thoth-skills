@@ -53,6 +53,10 @@ provider), or when a person is told someone else must approve.
   arguments, the retry matches only with `THOTH_DATA_HANDLING_SALT` set (or the hook
   installed with `--wait-seconds`). Never retry for the user to get around a hold;
   retry only the approved call, once.
+- On a trial or self-serve workspace, held actions reach Slack through the official app once a Thoth admin
+  connects it; on a paid plan the named reviewers approve or deny there, and on a trial the message links to
+  Thoth, where an admin decides. Setting it up and testing it: `thoth-configure`,
+  `references/slack-approvals.md`.
 - On a customer-hosted deployment with its own Slack app connected (platform v0.6.54,
   `slack_approvals` mode `self_hosted`, off by default), a person decides from Slack
   only as themselves: they run `/thoth link` in Slack and enter the one-time code with

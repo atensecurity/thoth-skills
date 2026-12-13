@@ -4,6 +4,8 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+- **Slack approvals with the official app, step by step.** On a trial or self-serve workspace, your coding agent (Claude Code or Codex) now walks you through connecting the official Slack app, choosing the approvals channel and, on a paid plan, the reviewers, then a test with a held action from a test agent: you see it in Slack, a reviewer denies or approves it, and the decision shows in `thothctl`. It explains what each plan can do (on a trial, Slack links to Thoth, where an admin decides) and what to check when a message does not arrive or a reviewer cannot be chosen. Deny, explanations and an App Home in Slack for trials are planned, not available.
+
 - **Enterprise overview.** A new skill, `thoth-enterprise-overview`, tells your agent what an Enterprise deployment is, what to have ready, the order of the work and which skill covers each part. The detailed onboarding pack for a deployment comes from Aten with the enterprise deployment kit. It links the page at https://docs.atensecurity.com/docs/deployments/enterprise-onboarding, from which your coding agent installs the skills and your kit, checking each first.
 
 ## 0.1.25 - 2026-12-12

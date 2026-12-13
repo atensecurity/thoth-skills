@@ -1,6 +1,6 @@
 ---
 name: thoth-configure
-description: Configure and operate a Thoth workspace from code or an AI client instead of the dashboard, using the thothctl CLI, the Terraform provider (atensecurity/thoth), the Pulumi provider (pulumi-thoth), or the Thoth configuration MCP server set up with thothctl mcp config. Use when setting up Thoth, managing governance settings, policy rules, webhooks, SIEM, sign-in security, team members, API keys, fleets or endpoints as code, connecting Claude Code, Codex or Cursor to Thoth's configuration server, or deploying Thoth configuration through CI/CD.
+description: Configure and operate a Thoth workspace from code or an AI client instead of the dashboard, using the thothctl CLI, the Terraform provider (atensecurity/thoth), the Pulumi provider (pulumi-thoth), or the Thoth configuration MCP server set up with thothctl mcp config. Use when setting up Thoth, managing governance settings, policy rules, webhooks, SIEM, sign-in security, team members, API keys, fleets or endpoints as code, installing the official Thoth Slack app and turning on Slack approvals (with an end-to-end test), connecting Claude Code, Codex or Cursor to Thoth's configuration server, or deploying Thoth configuration through CI/CD.
 license: Apache-2.0
 metadata:
   author: Aten Security
@@ -20,6 +20,7 @@ the task, and always show the user a plan or preview before anything changes.
 | Bootstrap, CI scripts, API keys | `thothctl` | https://docs.atensecurity.com/docs/headless-gitops.md |
 | Ask an AI client what's left to set up and preview changes | Configuration MCP server | https://docs.atensecurity.com/docs/mcp/configure-thoth.md |
 | Kubernetes GitOps | Thoth operator | https://docs.atensecurity.com/docs/kubernetes-operator.md |
+| Held actions in Slack: install the official app, channel, reviewers, then test | Browser install, then `thothctl slack`, MCP or Terraform | `references/slack-approvals.md` |
 
 Read the linked page before writing configuration. Resource arguments and
 versions come from the Terraform Registry docs
