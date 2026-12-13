@@ -20,7 +20,7 @@ the task, and always show the user a plan or preview before anything changes.
 | Bootstrap, CI scripts, API keys | `thothctl` | https://docs.atensecurity.com/docs/headless-gitops.md |
 | Ask an AI client what's left to set up and preview changes | Configuration MCP server | https://docs.atensecurity.com/docs/mcp/configure-thoth.md |
 | Kubernetes GitOps | Thoth operator | https://docs.atensecurity.com/docs/kubernetes-operator.md |
-| Held actions in Slack: install the official app, channel, reviewers, then test | Browser install, then `thothctl slack`, MCP or Terraform | `references/slack-approvals.md` |
+| Held actions in Slack (the Thoth app, `/thoth`): install, channel, reviewers, then test | Browser install, then `thothctl slack`, MCP or Terraform | `references/slack-approvals.md` |
 
 Read the linked page before writing configuration. Resource arguments and
 versions come from the Terraform Registry docs
@@ -40,16 +40,16 @@ versions come from the Terraform Registry docs
   --permission read` for inspection; add `--permission write` only for
   automation that must commit without a person approving each change.
 - **A key can only tighten**, including the key Terraform, Pulumi or CI uses.
-  Loosening steps (lifting a quarantine or the kill switch, moving an agent
-  toward observe, turning off an active rule, lowering an endpoint's mode and
-  the rest) need a signed-in person (`thothctl auth login`, or the browser
-  approval link); a key is refused with `key_loosening_needs_person`. Don't
-  retry; hand the step to the user. Creating or rotating a key with a key needs
-  the `key_issuer` permission. Load `references/keys-and-sign-in.md` for the full list
-  (with what platform v0.6.53 adds for endpoints, policy rules, after-decline,
-  self-approval and the SDK key), the fleet enrolment key, what to do when
-  `thothctl api-keys create` fails without a clear answer, and signing in to a
-  customer-hosted deployment.
+  Some loosening steps are refused (`key_loosening_needs_person`: lifting a
+  quarantine, moving an agent toward observe and the rest); from platform v0.6.56
+  a key's loosening settings change is held instead (202 `pending_approval`, nothing
+  applied) until a signed-in org admin approves it (`thothctl settings changes
+  approve`, thothctl 0.4.7). Don't retry; hand the step to the user. Load
+  `references/keys-and-sign-in.md` for both lists, held changes, MDM and browser
+  credentials (`device_config_needs_person`), SIEM set-up with a key in two steps,
+  `thothctl confirm`, the `key_issuer` permission, the fleet enrolment key, a
+  `thothctl api-keys create` that fails without a clear answer, and signing in to
+  a customer-hosted deployment.
 
 ## Connect an AI client to the configuration MCP server
 

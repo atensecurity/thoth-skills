@@ -4,9 +4,19 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
-- **Slack approvals with the official app, step by step.** On a trial or self-serve workspace, your coding agent (Claude Code or Codex) now walks you through connecting the official Slack app, choosing the approvals channel and, on a paid plan, the reviewers, then a test with a held action from a test agent: you see it in Slack, a reviewer denies or approves it, and the decision shows in `thothctl`. It explains what each plan can do (on a trial, Slack links to Thoth, where an admin decides) and what to check when a message does not arrive or a reviewer cannot be chosen. Deny, explanations and an App Home in Slack for trials are planned, not available.
+## 0.2.0 - 2026-12-13
 
+The skills follow thothctl 0.4.7, the Terraform and Pulumi providers 0.1.29 and platform v0.6.56.
+
+- **Changes a key asks for that loosen security wait for an admin.** When Terraform, Pulumi, a script or an MCP client using an API key loosens a setting such as data handling, the outside-recipient guard, SIEM delivery, a fleet, an MCP vendor, an agent's profile or packs, or device governance, Thoth applies nothing and holds the change for a signed-in org admin. The configuration and troubleshooting skills explain the `pending_approval` answer, the provider error that names the pending change, and how an admin reviews and approves it with `thothctl settings changes` or the configuration server's decision preview, confirmed in the browser. Your agent shows you the change and never approves it for you.
+- **MDM and browser provider credentials, and SIEM set-up with a key.** Only a signed-in admin changes an MDM or browser provider's settings (`device_config_needs_person`). With a key, a new SIEM destination or alert webhook takes two steps: the token first, then the destination change for an admin to approve.
+- **Check that enforcement works.** The troubleshooting skill runs `thothctl verify enforcement`, which sends Thoth's reserved self-test action, `thoth_self_test_block`, for an agent and checks the answer matches its mode, with no real data and no rule written, and explains what a failure means.
+- **Confirming from your terminal.** `thothctl confirm` lets you confirm a change you asked for through an MCP client on a deployment without a dashboard. It is always your step: it asks you to type `confirm` and sign in again.
+- **Slack with the Thoth app.** The Slack app is called Thoth, with `/thoth`. On a paid plan, people decide held actions in Slack and can use Explain, `/thoth explain` and `/thoth pending`; a trial gets the notifications, `/thoth help` and `/thoth status`, and decides in Thoth. Approving a policy exception from Slack is confirmed in Thoth by an admin. On Slack Enterprise Grid an org admin can install the app across the whole organization.
+- **Slack approvals with the official app, step by step.** On a trial or self-serve workspace, your coding agent (Claude Code or Codex) walks you through connecting the Thoth Slack app, choosing the approvals channel and, on a paid plan, the reviewers, then a test with a held action from a test agent: you see it in Slack, a reviewer denies or approves it, and the decision shows in `thothctl`. It explains what each plan can do and what to check when a message does not arrive or a reviewer cannot be chosen.
 - **Enterprise overview.** A new skill, `thoth-enterprise-overview`, tells your agent what an Enterprise deployment is, what to have ready, the order of the work and which skill covers each part. The detailed onboarding pack for a deployment comes from Aten with the enterprise deployment kit. It links the page at https://docs.atensecurity.com/docs/deployments/enterprise-onboarding, from which your coding agent installs the skills and your kit, checking each first.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
 
 ## 0.1.25 - 2026-12-12
 

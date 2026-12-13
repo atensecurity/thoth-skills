@@ -192,8 +192,8 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
   on the audited `held_action_self_approval` setting; that is the user's decision, never yours.
 - An external approval provider decides only when it is in the approver list's `providers` (platform v0.6.53 or
   later), and is recorded as `pam:<provider>`.
-- Load `references/holds-and-approvals.md` for the details, what a declined hold does to an agent, and the hook's
-  `persistence_write` label.
+- Load `references/holds-and-approvals.md` for the details, what a declined hold does to an agent, approving an
+  exception from Slack (confirmed in Thoth), `thothctl confirm`, and the hook's `persistence_write` label.
 
 ## Plan differences
 

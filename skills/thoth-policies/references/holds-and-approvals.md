@@ -53,10 +53,21 @@ provider), or when a person is told someone else must approve.
   arguments, the retry matches only with `THOTH_DATA_HANDLING_SALT` set (or the hook
   installed with `--wait-seconds`). Never retry for the user to get around a hold;
   retry only the approved call, once.
-- On a trial or self-serve workspace, held actions reach Slack through the official app once a Thoth admin
+- On a trial or self-serve workspace, held actions reach Slack through the Thoth app once a Thoth admin
   connects it; on a paid plan the named reviewers approve or deny there, and on a trial the message links to
   Thoth, where an admin decides. Setting it up and testing it: `thoth-configure`,
   `references/slack-approvals.md`.
+- **Approving a policy exception from Slack is confirmed in Thoth** (platform v0.6.55). Approve on an exception
+  request in Slack sends the person a private Confirm in Thoth link; they open it signed in as themselves and confirm
+  as a workspace admin with a recent second factor. The link works once and expires after 10 minutes. A Slack
+  reviewer who is not an admin cannot approve an exception from Slack. On a customer-hosted deployment Slack shows the
+  `thothctl exceptions review` command to run instead. Deny and Request changes still work directly in Slack, and no
+  setting lets Slack approve an exception on its own. Never open or confirm the link for the person.
+- **`thothctl confirm`** (thothctl 0.4.7) is how a person confirms, in their own terminal, a change they asked for
+  through an MCP client on a deployment without a dashboard: with no argument it lists their pending confirmations,
+  with the short code Thoth sent them (for example in a Slack direct message) it shows the change, asks them to type
+  `confirm` and to sign in again for that one change. It refuses an API key and needs an interactive terminal; the
+  person runs it, never you.
 - On a customer-hosted deployment with its own Slack app connected (platform v0.6.54,
   `slack_approvals` mode `self_hosted`, off by default), a person decides from Slack
   only as themselves: they run `/thoth link` in Slack and enter the one-time code with
@@ -66,8 +77,9 @@ provider), or when a person is told someone else must approve.
   list` and `slack links unlink` show and remove links (an org admin sees and removes
   anyone's; MCP `list_slack_links`, `preview_slack_link_removal`). A linked approver can
   deny from Slack; approving from Slack is off until a signed-in org admin with a fresh
-  sign-in sets `held_action_slack_approval` to `allow` (`preview_org_security_settings`).
-  A key, and so Terraform or Pulumi, can only set it back to `require_fresh_sign_in`.
+  sign-in sets `held_action_slack_approval` to `allow` (`preview_org_security_settings`, or
+  `thothctl settings security set --held-action-slack-approval allow` with thothctl 0.4.7, which asks
+  for the fresh sign-in). A key, and so Terraform or Pulumi, can only set it back to `require_fresh_sign_in`.
   It is the admin's decision; never turn it on for them. Aten's official Slack app on a
   customer-hosted deployment is planned, not available.
 - The Claude Code hook labels a call that writes to a place that runs code later

@@ -1,8 +1,9 @@
 # API keys, and signing in to a customer-hosted deployment
 
-Load this when a key is refused with `key_loosening_needs_person`, `key_issuer_required`, `key_exceeds_issuer` or
-`key_outlives_issuer`, when you plan automation that uses a key (Terraform, Pulumi, CI, a script), or when you create
-a fleet enrolment key.
+Load this when a key is refused with `key_loosening_needs_person`, `device_config_needs_person`,
+`settings_secret_with_loosening`, `key_issuer_required`, `key_exceeds_issuer` or `key_outlives_issuer`, when a key's
+change comes back as `pending_approval`, when you plan automation that uses a key (Terraform, Pulumi, CI, a script), or
+when you create a fleet enrolment key.
 
 - **A key can only tighten**, including the key Terraform, Pulumi or CI uses.
   These need a signed-in person (`thothctl auth login`, or the browser approval
@@ -31,6 +32,45 @@ a fleet enrolment key.
     needs a signed-in admin with a recent second factor.
 
   Don't retry; hand the step to the user.
+- **A key's loosening settings change is held, not applied** (platform v0.6.56).
+  Data handling, the outside-recipient guard, the declared regulations, the SIEM
+  decision stream, the SIEM destination and the alert webhook, MCP vendors, fleets,
+  an agent's governance profile, its packs and their overrides, model artifacts, an
+  existing agent's owner or approved tools (and registering an agent Thoth
+  discovered), MDM and browser providers and browser policies, tool risk overrides,
+  MCP control, the secret broker, the model router and applying an approved
+  exception's policy change. Thoth answers 202 with `status` `pending_approval`, a
+  `change_id`, each field it `loosens` and when it expires (seven days); nothing in
+  that request applies. `thothctl` 0.4.7 says nothing changed and prints the approve
+  command; the Terraform and Pulumi providers 0.1.29 stop the apply or update with
+  an error naming the pending change (older providers can report an inconsistent
+  result). A change that only tightens applies at once.
+  - **Approving.** A signed-in org admin with a fresh second factor (on a keyless
+    deployment, a fresh sign-in): `thothctl settings changes list`, `thothctl
+    settings changes show <change id>` (the setting now, what it would set and each
+    field it loosens), then `thothctl settings changes approve <change id>`, which
+    asks for a typed confirmation, or `reject`. Or from an MCP client:
+    `list_pending_settings_changes`, then `preview_settings_change_decision`, which
+    the person confirms in the browser. An approval applies only while the setting
+    is still what the key saw. Show the user the change and let them decide; never
+    approve it for them, and never with a key.
+  - **MDM and browser provider credentials** change only as a signed-in admin. A
+    key's request that would change a provider's settings (credentials, where it
+    connects, any field, secrets included) is refused with 403
+    `device_config_needs_person`. A key can still create a provider, turn one on,
+    rename or sync it; sending the stored settings back unchanged is not a change.
+  - **A SIEM destination or alert webhook with a key takes two steps.** A held
+    change never stores a token, so send the new token or signing secret on its own
+    first (it applies at once), then the destination change, which waits for an
+    admin. A request that does both is refused with 400
+    `settings_secret_with_loosening` and changes nothing. Signed in as an admin, it
+    is one step.
+- **`thothctl confirm`** (thothctl 0.4.7) confirms, in your own terminal, a change
+  you asked for through an MCP client, on a deployment without a dashboard. With no
+  argument it lists your own pending confirmations; with the short code Thoth gave
+  you it shows the change, asks you to type `confirm`, then asks you to sign in
+  again for that one change. It refuses an API key and needs an interactive
+  terminal: it is the person's step, never yours.
 - **Creating or rotating a key with a key needs the `key_issuer` permission**
   (`key_issuer_required`). Only a signed-in organization admin can create a key
   that holds it: `thothctl api-keys create --organization --permission write
