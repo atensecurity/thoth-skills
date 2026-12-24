@@ -709,7 +709,9 @@ main() {
 			shift
 			;;
 		--ref)
-			[ $# -ge 2 ] && [ -n "$2" ] || usage_error "--ref needs a release, for example v0.1.19"
+			if [ $# -lt 2 ] || [ -z "$2" ]; then
+				usage_error "--ref needs a release, for example v0.1.19"
+			fi
 			REF="$2"
 			REF_GIVEN=1
 			shift
@@ -753,9 +755,13 @@ main() {
 	fi
 	if [ "$UNINSTALL" -eq 1 ]; then
 		[ -z "$KIT$KIT_SHA256" ] || usage_error "--uninstall removes what was recorded and reads no kit; leave out --kit and --kit-sha256 (use --kit-only to remove only a kit's skills)"
-		[ "$REF_GIVEN" -eq 0 ] && [ "$TRACK_MAIN" -eq 0 ] || usage_error "--uninstall downloads nothing; leave out --ref and --track-main"
+		if [ "$REF_GIVEN" -ne 0 ] || [ "$TRACK_MAIN" -ne 0 ]; then
+			usage_error "--uninstall downloads nothing; leave out --ref and --track-main"
+		fi
 	elif [ "$KIT_ONLY" -eq 1 ]; then
-		[ "$REF_GIVEN" -eq 0 ] && [ "$TRACK_MAIN" -eq 0 ] || usage_error "--kit-only installs nothing from a release, so --ref (or THOTH_SKILLS_REF) and --track-main would be ignored; leave them out"
+		if [ "$REF_GIVEN" -ne 0 ] || [ "$TRACK_MAIN" -ne 0 ]; then
+			usage_error "--kit-only installs nothing from a release, so --ref (or THOTH_SKILLS_REF) and --track-main would be ignored; leave them out"
+		fi
 	fi
 	if [ -n "$CUSTOM_DIR" ]; then
 		[ "$AGENT" != "all" ] || usage_error "--dir copies into one directory; use it without --agent all"
