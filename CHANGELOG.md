@@ -4,6 +4,8 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+- **The install script accepts `--dir ./folder`.** It refused a path that starts with `./`. A path with `..` in it is still refused.
+
 ## 0.2.0 - 2026-12-13
 
 The skills follow thothctl 0.4.7, the Terraform and Pulumi providers 0.1.29 and platform v0.6.56.

@@ -767,6 +767,10 @@ main() {
 		[ "$AGENT" != "all" ] || usage_error "--dir copies into one directory; use it without --agent all"
 		[ "$CLAUDE_VIA" != "plugin" ] || usage_error "--dir copies into one directory; it cannot be combined with --claude-via plugin"
 		[ "$PROJECT" -eq 0 ] || usage_error "--dir and --project cannot be used together"
+		_given="$CUSTOM_DIR"
+		# "./folder" means the same as "folder"; any other '.' or '..' is still refused.
+		while [ "${CUSTOM_DIR#./}" != "$CUSTOM_DIR" ]; do CUSTOM_DIR="${CUSTOM_DIR#./}"; done
+		[ -n "$CUSTOM_DIR" ] || die "$_given is this folder itself; give the path of the skills folder. Nothing was written."
 		CUSTOM_DIR="$(absolute "$CUSTOM_DIR")"
 		named_dir "$CUSTOM_DIR" || die "$SAFE_WHY; this script does not write through links. Nothing was written."
 		CUSTOM_DIR="$SAFE_PATH"
