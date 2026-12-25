@@ -40,6 +40,18 @@ command`.
 - Never put an agent in observe, or suggest it, to ride out an outage. That is a loosening only a signed-in admin
   decides, and the fix is the network path (section 3 of the skill).
 
+### A Mac that reaches the enforcer through a local port forward
+
+- `thoth hook verify-endpoint` and the hook connect to `enforce.<tenant>.<apex domain>` on port 443, and thoth 0.4.7
+  has no setting to change that. With `/etc/hosts` mapping the name to `127.0.0.1` and a port forward listening on
+  another port (such as 9443), every call fails to connect: enforce blocks, and observe lets a call through only with
+  a recent signed observe decision. A forward on `127.0.0.1:443` cannot be opened by a standard user on macOS (only
+  the wildcard address takes a port below 1024), and the forwarding tool may fail without saying so.
+- `thoth hook trust-bundle verify-live <FILE> --port 9443` still checks the certificate and pins through the forward.
+- Fix: give the Mac a network path to the enforcer (VPN or private connectivity). A hook setting for the enforcer
+  port, which changes only the port and keeps the name, the TLS check and the bundle's pins, is planned, not
+  available.
+
 ## Doctor's opening warnings
 
 - The trust bundle pins one enforcer key and lists no next key: a key rotation would block every call until a new

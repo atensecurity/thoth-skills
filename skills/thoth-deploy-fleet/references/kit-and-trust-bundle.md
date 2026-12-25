@@ -38,6 +38,11 @@ joins a pilot, or when deciding whether developers sign in or use an agent key.
 - `thoth hook doctor` (0.4.6 or later) warns when the bundle pins one enforcer key and lists no next key (a key
   rotation would then block every call until a new bundle arrives), and when the bundle, the machine's key and the
   fleet enrolment key all expire within 7 days of each other.
+- **A local port forward instead of a network path.** The hook connects to `enforce.<tenant>.<apex domain>` on port
+  443, and thoth 0.4.7 has no setting to change that. On a Mac an unprivileged port forward cannot listen on
+  `127.0.0.1:443`, so a Mac that reaches a customer-hosted enforcer only through a local port forward cannot use the
+  hook yet; give it a network path (a VPN or private connectivity). A hook setting for the enforcer port, which
+  changes only the port and keeps the name, the TLS check and the bundle's pins, is planned, not available.
 
 ## The managed hook covers every account on the Mac
 
