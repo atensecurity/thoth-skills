@@ -9,7 +9,7 @@ and `thothctl`).
 | Skill | Helps your agent |
 | --- | --- |
 | `thoth-govern-agent` | Put an agent's tool calls behind Thoth with the Python, TypeScript or Go SDK, roll it out in observe mode, and verify the first decisions |
-| `thoth-policies` | Choose a profile, confirm tool declarations, write policy rules (`thoth_policy`, `thothctl governance policies`), move agents from observe to enforce, handle exceptions |
+| `thoth-policies` | Choose a profile, confirm tool declarations, write policy rules (`thoth_policy`, `thothctl governance policies`), draft rules from a policy document, move agents from observe to enforce, approve held calls and let calls like them run for a limited time, handle exceptions |
 | `thoth-configure` | Configure Thoth with Terraform, Pulumi, `thothctl` or the Thoth configuration MCP server, including team, sign-in security, fleets, endpoints and Slack approvals with the official app |
 | `thoth-deploy-fleet` | Roll Thoth out to managed endpoints (Jamf Pro first, then Intune, Santa, Windows, Linux): check the hook's prerequisite, choose the credential path, list machines with a fleet enrolment key, run a pilot ring, learn a baseline, move from observe to enforce, roll back, and say plainly what Thoth cannot govern today |
 | `thoth-mcp-proxy` | Govern MCP servers used by Claude Desktop, Claude Code or Cursor with the `thoth` proxy, on a dedicated or customer-hosted stack or on the shared runtime of a trial or self-serve workspace, and manage the endpoints it runs on |

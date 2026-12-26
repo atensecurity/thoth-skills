@@ -4,6 +4,16 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.3.2 - 2026-12-26
+
+The skills follow platform v0.6.62.
+
+- **Allow a held call again.** When you keep approving the same kind of call, your agent can prepare an approval that also lets calls like it run for a limited time, 7 days by default and 30 at most. The policy skill reads what the call offers, asks you what each argument may be, proposes the narrowest choice and shows you the preview. An org admin confirms it in the browser; your agent never does. It also lists what is allowed today and prepares ending it early.
+- **Rules from a policy document.** Give your coding agent a written policy and ask for Thoth rules. It drafts them, each beside the exact sentence it comes from, and Thoth checks which it can enforce. Thoth never receives the document. The skill asks you to compare each quote, lists the sentences no rule can express, and never creates a rule before you have read it. Each rule still needs an org admin's approval.
+- **What is not there yet.** Both work in an MCP client connected to your workspace's configuration server. In `thothctl` and the Terraform and Pulumi providers they are planned, not available.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.3.1 - 2026-12-26
 
 The troubleshooting skill now reads session timelines. It needs platform v0.6.62 for the full record of calls made through an SDK.

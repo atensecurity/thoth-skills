@@ -42,7 +42,7 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
   `action_class == delete` or `action_class in [delete, external_call]` (`unknown` is matchable). To hold an action
   after an earlier sensitive call (`after_tools`, `after_class`), or match every call by declared class
   (`action_classes`), load `references/session-and-class-rules.md`. Rules live in `dev` or `prod`: write in `dev`, then
-  promote an active dev rule to `prod`. A rule created by someone who is not an org admin stays **pending** until an
+  promote an active dev rule to `prod`. To draft rules from a written policy, load `references/rules-from-a-document.md`. A rule created by someone who is not an org admin stays **pending** until an
   org admin approves it; nothing you do approves it for them. An approval names the revision the admin
   reviewed: `thothctl governance policies decide --decision approve
   --revision <N>`, with the `rule_revision` that `governance policies list`
@@ -193,7 +193,7 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
 - An external approval provider decides only when it is in the approver list's `providers` (platform v0.6.53 or
   later), and is recorded as `pam:<provider>`.
 - Load `references/holds-and-approvals.md` for the details, what a declined hold does to an agent, approving an
-  exception from Slack (confirmed in Thoth), `thothctl confirm`, and the hook's `persistence_write` label.
+  exception from Slack (confirmed in Thoth), `thothctl confirm`, and the hook's `persistence_write` label. When the user keeps approving the same kind of call, load `references/allow-again.md`: an admin can let calls like it run for a limited time.
 
 ## Plan differences
 

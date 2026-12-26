@@ -31,6 +31,7 @@ provider), or when a person is told someone else must approve.
   `preview_approvers` or the API). Its decisions are recorded as the provider,
   `pam:<provider>`, with the name the provider sends kept as `provider_reported_actor`;
   update SIEM rules that match on `decided_by_user_id`. Platform v0.6.53 or later.
+- An approval covers one call. To let calls like it run for a limited time, load `references/allow-again.md`.
 - What a declined hold does to the agent (`thothctl agents mode set --after-decline`,
   `thoth_agent_enforcement` `after_decline`) can only be made stricter with an API key
   (`raise` < `stop` < `quarantine`; a shorter `after_decline_minutes` is softer); a
