@@ -4,6 +4,12 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.3.5 - 2026-12-26
+
+- **Find the prompt behind an action.** The troubleshooting skill can read the prompt ID on a step of a session's timeline and tell you how to look it up in your own Claude Code logs. Thoth keeps the ID only, never the prompt. It needs platform v0.6.62 and thoth 0.4.9.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.3.4 - 2026-12-26
 
 The proxy skill follows thoth 0.4.9.

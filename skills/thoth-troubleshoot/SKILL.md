@@ -68,6 +68,12 @@ When you report the result:
 - In a terminal, `thothctl investigate timeline --session-id <id>` or
   `--incident-id <id>` (thothctl 0.4.9 or later) prints the same timeline.
   `--notable` leaves out plain allowed actions.
+- To find the prompt behind an action, read the step's `prompt_ref` (platform
+  v0.6.62 and the hook or MCP proxy from thoth 0.4.9). It is an ID the agent's
+  side reported, and Thoth has no prompt text. For Claude Code, the person
+  searches their own exported events for `prompt.id` with that value. If a step
+  has none, say so; don't guess which prompt it was. A harmless prompt does not
+  clear the action: a page or file the agent read later can have steered it.
 
 Reference: https://docs.atensecurity.com/docs/operations/session-timeline.md
 
