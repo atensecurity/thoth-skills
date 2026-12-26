@@ -191,7 +191,8 @@ corrective and detective: the daily re-run restores the files and the extension 
 3. Keep the agent in **observe**. Behavioural baseline (https://docs.atensecurity.com/docs/operations/behavioural-baseline.md): an org admin runs
    `thothctl agents baseline start --agent-id <AGENT_ID>`; watch `baseline status` and `baseline report`; freeze
    with `baseline freeze`; a person with a second factor reviews and runs `baseline accept` (needs `--revision` and
-   `--report-hash`) or `baseline decline`. The baseline proposes only.
+   `--report-hash`) or `baseline decline`. The baseline proposes only. On platform v0.6.60 a new window needs 200 learned
+   actions by default (50 before), with 5 sessions and 7 active days; `baseline status` shows progress.
 4. **Observe to enforce**: `thothctl agents observe-summary --agent-id <AGENT_ID>` shows what enforcing would have
    held or denied and whether each readiness check passes. Report the checks as returned; do not state thresholds
    from memory. An admin decides and runs `thothctl agents mode set --agent-id <AGENT_ID> --mode enforce`.

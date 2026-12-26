@@ -90,3 +90,6 @@ provider), or when a person is told someone else must approve.
   cannot see links, aliases, scripts or files an earlier call made, a place it does
   not name is not held, and on Windows it does less (a PowerShell call never gets it).
   Read Known limits in the thoth 0.4.3 release notes before relying on it.
+- **Held, and changed by Thoth** (thoth 0.4.8): when Thoth holds a Claude Code call and also removes sensitive values
+  from its arguments, the hook blocks it at once and says to remove those values, because an approval could not apply to
+  the original call. Take the values out and make a new call; don't wait for an approval.

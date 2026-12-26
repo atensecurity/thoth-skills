@@ -39,10 +39,21 @@ joins a pilot, or when deciding whether developers sign in or use an agent key.
   rotation would then block every call until a new bundle arrives), and when the bundle, the machine's key and the
   fleet enrolment key all expire within 7 days of each other.
 - **A local port forward instead of a network path.** The hook connects to `enforce.<tenant>.<apex domain>` on port
-  443, and thoth 0.4.7 has no setting to change that. On a Mac an unprivileged port forward cannot listen on
-  `127.0.0.1:443`, so a Mac that reaches a customer-hosted enforcer only through a local port forward cannot use the
-  hook yet; give it a network path (a VPN or private connectivity). A hook setting for the enforcer port, which
-  changes only the port and keeps the name, the TLS check and the bundle's pins, is planned, not available.
+  443 by default. On a Mac an unprivileged port forward cannot listen on `127.0.0.1:443`. For a pilot Mac that reaches
+  a customer-hosted enforcer only through a local port forward, thoth 0.4.8 or later takes the forward's port:
+  `thoth hook install claude-code --enforcer-port <PORT>` beside the usual options. Only the port changes; the name, the
+  TLS check and the bundle's pins stay the same. If the kit's `configure-claude-code.sh` lists `--enforcer-port` in its
+  opening comments, set it there (Jamf `$10`) so managed settings carry it; an older kit has no such option. For a
+  fleet, use a network path (a VPN or private connectivity), not port forwards.
+
+## Scanning what tools return
+
+With thoth 0.4.8 and platform v0.6.60 the hook can also scan tool output on the machine, for policy rules with
+`after_class` (`thoth-policies`, `references/session-and-class-rules.md`). It is off by default and uses patterns, so it can
+miss data. If the kit's `configure-claude-code.sh` lists `--scan-output` in its opening comments, set it to `on` there
+(Jamf `$11`), and on every later run too: each run writes the whole settings file, so leaving it out turns the scan
+off. An older kit has no such option. Turn it on only when the user asks, on one pilot machine first, then run
+`thoth hook doctor`, which fails when the platform is too old to accept the reports.
 
 ## The managed hook covers every account on the Mac
 

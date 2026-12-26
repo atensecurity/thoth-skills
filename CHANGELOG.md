@@ -4,7 +4,19 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-26
+
+The skills follow thoth and thothctl 0.4.8, the Terraform and Pulumi providers 0.1.30 and platform v0.6.60.
+
+- **Rules that follow an earlier call.** Ask your agent to hold a push or an email after an agent has called a sensitive tool. The policy skill explains rules by tool name (`after_tools`) and by the class you declared (`after_class`), lists which of your tools arm a rule, and tests the rule with a simulated session before you rely on it.
+- **Rules for a whole class of tools.** The policy skill can write a rule that blocks or holds every call to the tools you declared with a class, for one agent or for all. It says that such a rule matches the tools you declared, not the data in them.
+- **Scanning what a tool returns.** The skills explain the optional scan in the Claude Code hook: it runs on the machine, Thoth gets only the kinds of identifier found and their counts, and a rule can then hold a later action. The scan is off unless you ask for it, uses patterns and can miss data.
+- **A pilot laptop behind a port forward.** The endpoint skills now use the hook's `--enforcer-port` option for a laptop that reaches a customer-hosted deployment through a local port forward, and explain how to check it.
+- **Key files.** The configuration skill says that the Terraform and Pulumi providers now also read the JSON key file that `thothctl` saves.
+- **Baselines and held calls.** A new learning window needs 200 actions by default. The policy skill explains why the hook blocks a held call at once when Thoth also removed sensitive values from it.
 - **The install script accepts `--dir ./folder`.** It refused a path that starts with `./`. A path with `..` in it is still refused.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
 
 ## 0.2.0 - 2026-12-13
 

@@ -118,5 +118,6 @@ That is fixed in the identity provider, not in Thoth.
 **Key files.** From thothctl 0.4.6, `--org-api-key-file` (`THOTH_ORG_API_KEY_FILE`) and `api-keys authorize
 --api-key-file` accept the file `thothctl api-keys create --json > key.json` saves, as well as a file holding only the
 key. An empty file, JSON without an `api_key` string, or more than one key is refused with a message naming the file
-and the reason, never its contents. Never print the file to check it. `thothctl api-keys list` shows who created each
+and the reason, never its contents. From 0.1.30 the Terraform and Pulumi providers' `org_api_key_file` reads the same two
+forms; 0.1.29 or earlier needs a file holding only the key. Never print the file to check it. `thothctl api-keys list` shows who created each
 key.

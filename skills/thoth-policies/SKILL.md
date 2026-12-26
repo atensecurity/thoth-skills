@@ -39,11 +39,11 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
   not edited). A rule has a `type` (`scope`, `budget`, `risk`,
   `data_access`), an `enforcement` (`monitor`, `review`, `block`), the
   agents it applies to, and conditions that can match the classification:
-  `action_class == delete` or `action_class in [delete, external_call]`
-  (`unknown` is matchable). Rules live in `dev` or `prod`: write in `dev`,
-  then promote an active dev rule to `prod`. A rule created by someone who is
-  not an org admin stays **pending** until an org admin approves it; nothing
-  you do approves it for them. An approval names the revision the admin
+  `action_class == delete` or `action_class in [delete, external_call]` (`unknown` is matchable). To hold an action
+  after an earlier sensitive call (`after_tools`, `after_class`), or match every call by declared class
+  (`action_classes`), load `references/session-and-class-rules.md`. Rules live in `dev` or `prod`: write in `dev`, then
+  promote an active dev rule to `prod`. A rule created by someone who is not an org admin stays **pending** until an
+  org admin approves it; nothing you do approves it for them. An approval names the revision the admin
   reviewed: `thothctl governance policies decide --decision approve
   --revision <N>`, with the `rule_revision` that `governance policies list`
   printed (thothctl 0.4.5 or later; workspaces refuse an approval without it,

@@ -42,15 +42,21 @@ command`.
 
 ### A Mac that reaches the enforcer through a local port forward
 
-- `thoth hook verify-endpoint` and the hook connect to `enforce.<tenant>.<apex domain>` on port 443, and thoth 0.4.7
-  has no setting to change that. With `/etc/hosts` mapping the name to `127.0.0.1` and a port forward listening on
-  another port (such as 9443), every call fails to connect: enforce blocks, and observe lets a call through only with
-  a recent signed observe decision. A forward on `127.0.0.1:443` cannot be opened by a standard user on macOS (only
+- The hook connects to `enforce.<tenant>.<apex domain>` on port 443 unless it was installed with another port. With
+  `/etc/hosts` mapping the name to `127.0.0.1` and a port forward listening on another port (such as 9443), a hook on
+  443 fails to connect on every call: enforce blocks, and observe lets a call through only with a recent signed observe
+  decision. A forward on `127.0.0.1:443` cannot be opened by a standard user on macOS (only
   the wildcard address takes a port below 1024), and the forwarding tool may fail without saying so.
 - `thoth hook trust-bundle verify-live <FILE> --port 9443` still checks the certificate and pins through the forward.
-- Fix: give the Mac a network path to the enforcer (VPN or private connectivity). A hook setting for the enforcer
-  port, which changes only the port and keeps the name, the TLS check and the bundle's pins, is planned, not
-  available.
+- Fix for a fleet: give the Macs a network path to the enforcer (VPN or private connectivity).
+- Fix for one pilot Mac (thoth 0.4.8 or later): an administrator reinstalls the hook with its usual options plus
+  `--enforcer-port 9443`. Only the port changes: the name, the TLS check and the bundle's pins stay the same, so a
+  listener without the pinned key is refused before anything is sent. The port is read only from the hook's own
+  arguments, never from the environment. An invalid port, or a port with `--runtime shared`, blocks every call. thoth
+  0.4.7 or earlier has no such setting.
+- Check it: `thoth hook doctor` prints `enforcer port:` and tests that port, and
+  `thoth hook verify-endpoint --port 9443` (with the tenant, apex and bundle options) probes it. When the forward stops,
+  the enforcer is unreachable and the rules above apply.
 
 ## Doctor's opening warnings
 
