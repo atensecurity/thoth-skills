@@ -4,6 +4,14 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-26
+
+The troubleshooting skill now reads session timelines. It needs platform v0.6.62 for the full record of calls made through an SDK.
+
+- **What an agent did, step by step.** Ask your agent what happened in a session or an incident, or what one agent did over the last days. The troubleshooting skill reads Thoth's timeline and the agent's activity through the configuration server, tells you what to follow up and the next step for each, and says plainly what the record does not show. It never isolates a session or changes a policy on its own. In Slack, admins on a paid plan can use `/thoth timeline`.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.3.0 - 2026-12-26
 
 The skills follow thoth and thothctl 0.4.8, the Terraform and Pulumi providers 0.1.30 and platform v0.6.60.

@@ -17,6 +17,7 @@ person. A step in the browser or in Slack is the person's; you cannot do it for 
 | Name Slack reviewers | No | Yes |
 | `/thoth help` and `/thoth status` | Yes | Yes |
 | Explain button on held and denied messages, `/thoth explain <decision id>`, `/thoth pending` | No | Yes, answered privately to a named reviewer or a linked person |
+| `/thoth timeline <session or incident id>` (platform v0.6.61 or later) | No | Yes, for an admin |
 | The app's Home tab | Shows what paid plans add | Held actions you can decide, oldest first, with the same buttons; admins also see exception requests and a short summary |
 
 Slack operations (deciding, Explain, the pending list and the Home tab's queue) are part of paid plans. A trial gets
