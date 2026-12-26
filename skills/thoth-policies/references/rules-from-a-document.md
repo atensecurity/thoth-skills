@@ -1,11 +1,11 @@
 # Draft rules from a policy document
 
 Load this when the user has a written policy (an AI use policy, a security standard, a runbook) and wants Thoth rules
-from it. Needs platform v0.6.62 or later, the configuration MCP server and a workspace admin.
+from it. Needs platform v0.6.62 or later, a workspace admin, and the configuration MCP server or thothctl 0.4.9 or later.
 Reference: https://docs.atensecurity.com/docs/operations/rules-from-a-document.md
 
 You read the document; Thoth does not. Send only the drafts, each with the sentence it comes from. Never send the whole
-document to Thoth. `check_policy_drafts` stores, creates and applies nothing. `thothctl` for this is planned, not available.
+document to Thoth. `check_policy_drafts` stores, creates and applies nothing.
 
 ## Steps
 
@@ -24,8 +24,13 @@ document to Thoth. `check_policy_drafts` stores, creates and applies nothing. `t
    - `quote`: the exact sentence, 20 to 600 characters, copied and never reworded;
    - `location`: where it is, such as "Section 4.2".
 5. **Check them** with `check_policy_drafts` (`environment` `dev` first).
+   With thothctl 0.4.9 or later, put the drafts in a JSON file and run `thothctl governance policies check-drafts --document
+   <file> --drafts-file <file> --environment dev`. It first checks on this machine that the document contains each quote
+   word for word, and sends nothing if one is missing. The document must be plain text or Markdown. Prefer it when it is
+   installed.
 6. **Show the user a table:** the quote and its place, the rule in plain words (`in_words`), the status and any warning. Ask
-   them to compare each quote with the document. Thoth has not seen the document and can't check a quote.
+   them to compare each quote with the document. Thoth has not seen the document and can't check a quote;
+   `check-drafts` confirms the words, not that the rule means the same.
 7. **List what Thoth can't enforce**, such as training, reviews and contracts, in a separate list. Never bend a rule to
    cover a sentence it does not express.
 8. **For each draft the user picks,** call `preview_policy_rule` with the arguments the check returned. An org admin

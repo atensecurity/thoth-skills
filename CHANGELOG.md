@@ -4,6 +4,16 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.3.3 - 2026-12-26
+
+The skills follow thoth and thothctl 0.4.9.
+
+- **Timelines in a terminal.** The troubleshooting skill can read what an agent did in one session or incident with `thothctl investigate timeline`.
+- **Allow a held call again with thothctl.** The policy skill shows what a held call offers and gives you the command to approve it. You run it yourself, signed in as an org admin, and type `allow` to confirm. It also lists what is allowed today and can end one early.
+- **Check quotes against your policy document.** When your agent drafts rules from a written policy, `thothctl governance policies check-drafts` confirms on your machine that the document contains each quoted sentence, before any draft goes to Thoth. The document is never sent. You still compare what each rule means.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.3.2 - 2026-12-26
 
 The skills follow platform v0.6.62.

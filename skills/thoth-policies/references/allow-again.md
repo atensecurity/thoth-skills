@@ -15,7 +15,8 @@ that held the call. The rules themselves do not change.
 | Dashboard | **Approvals**, the held action, **Approve…**, then **Also allow calls like this one for a while** |
 | Configuration MCP server | `get_allow_again_options`, `preview_action_resolution` with `allow_again`, `list_scoped_exceptions`, `preview_scoped_exception_end` |
 | Slack | A link to the dashboard, on a paid plan. Slack itself never allows a call again |
-| `thothctl`, Terraform and Pulumi | Planned, not available |
+| `thothctl` 0.4.9 or later | `approvals resolve --decision approve --allow-again`; `approvals allowed options`, `list` and `end` |
+| Terraform and Pulumi | Planned, not available |
 
 ## Prepare it over MCP
 
@@ -35,6 +36,19 @@ that held the call. The rules themselves do not change.
 6. Read the result. The call can be approved while the exception was not created, for example when the plan has no
    room for another active one. Tell the user which of the two happened.
 
+## With thothctl
+
+`thothctl approvals allowed options --approval-id <id>` shows what a held call offers. The user, signed in as an org admin
+with a recent second factor, then runs this in their own terminal:
+
+```bash
+thothctl approvals resolve --approval-id <id> --decision approve --allow-again \
+  --for-hours 168 --argument amount=up_to:250
+```
+
+It shows what they allow and asks them to type `allow`. Give them the command; never run it for them, and never pass
+`--offer-digest` to skip that question. An argument they don't name stays exact.
+
 ## Say these limits before the user relies on it
 
 - A shell command has to match exactly. There is no "starts with" option.
@@ -52,6 +66,8 @@ that held the call. The rules themselves do not change.
 - `preview_scoped_exception_end` with its `exception_id` ends one now, or at a sooner `expires_at`. It only tightens, so a
   key with write permission may commit it. Nothing makes one last longer or cover more: approve a new held call instead.
 - A call that ran this way is `ALLOW` with the reason `scoped_exception_allow`.
+- With `thothctl`: `approvals allowed list` (optional `--agent-id`), and `approvals allowed end --exception-id <id>`, with
+  `--expires-at` for a sooner end.
 
 ## Guardrails
 

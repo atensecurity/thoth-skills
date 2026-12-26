@@ -65,7 +65,9 @@ When you report the result:
   decision. Show the next step; don't take it unasked.
 - A call held through an SDK can read as undecided on platform v0.6.61 although
   someone decided it. From v0.6.62 the decision is shown.
-- A `thothctl` command for the timeline is planned, not available.
+- In a terminal, `thothctl investigate timeline --session-id <id>` or
+  `--incident-id <id>` (thothctl 0.4.9 or later) prints the same timeline.
+  `--notable` leaves out plain allowed actions.
 
 Reference: https://docs.atensecurity.com/docs/operations/session-timeline.md
 
