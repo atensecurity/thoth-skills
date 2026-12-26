@@ -67,7 +67,15 @@ Ask which stack the workspace is on, and the tenant ID:
    changing it.
 3. **Wrap the servers** with the command the proxy guide gives, so each MCP
    server launches through `thoth`. Keep each server's own arguments and
-   environment; don't move secrets into new files.
+   environment; don't move secrets into new files. With thoth 0.4.9 or later:
+   - `--agent-id <AGENT_ID>` runs every server as one agent, for a key that
+     belongs to one agent. Without it, a newly wrapped server runs as its own name.
+   - `--skip-remote` leaves entries with no `command` (remote servers) as they
+     are; without it they stop the command. Name each skipped server to the user
+     and say that Thoth does not govern it. It can't be combined with `--servers`.
+   - A full path in `--thoth-command` can be used again safely. An older version
+     wrapped each server a second time: repair that file with `--unwrap`, then
+     wrap it again.
 4. **Agree tool names and policy.** Thoth sees the upstream server's tool
    names. Make sure the administrator has declarations and policy for them
    (see `thoth-policies`); unconfirmed tools step up under `safe-default`.
@@ -136,6 +144,10 @@ In shared mode (`--runtime shared`) the proxy does not resolve brokered secrets.
 
 ## Guardrails
 
+- `thoth wrap-config --unwrap` (thoth 0.4.9 or later) takes Thoth out: the servers
+  run their own commands again and their calls are no longer checked. Run it only
+  when the user asks to remove Thoth or to repair a file that was wrapped twice, say
+  this first, and never use it to get past a refusal.
 - Keep enforcement fail-closed. Never add a path that launches the upstream
   server directly as a fallback when the proxy refuses or can't reach Thoth.
 - Don't commit client configuration that contains credentials.

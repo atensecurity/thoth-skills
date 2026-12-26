@@ -4,6 +4,16 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.3.4 - 2026-12-26
+
+The proxy skill follows thoth 0.4.9.
+
+- **Claude Desktop with one agent key.** The proxy skill can wrap every MCP server in a file to run as one agent, for a key that belongs to one agent.
+- **Files with remote servers.** It can wrap the local servers and leave the remote ones as they are. It tells you which ones Thoth does not govern.
+- **Taking Thoth out, or repairing a file.** It can undo the wrapping when you ask, for example when a file was wrapped twice. It says first that the servers' calls are no longer checked, and never does this to get past a refusal.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.3.3 - 2026-12-26
 
 The skills follow thoth and thothctl 0.4.9.
