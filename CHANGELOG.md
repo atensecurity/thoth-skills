@@ -4,6 +4,16 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.3.6 - 2026-12-27
+
+The skills follow platform v0.6.63 and the Terraform and Pulumi providers 0.1.31.
+
+- **Limits for every agent.** The configure skill can set tools and kinds of action no agent may use, and the largest amount a call may carry before an org admin approves it. It works through the configuration MCP server, `thothctl` 0.4.9, Terraform or Pulumi. Removing or raising a limit stays with a signed-in org admin. Needs a paid plan.
+- **Agent owners.** It can prepare who owns an agent, for a signed-in org admin to confirm. Needs the Enterprise plan.
+- **Calls allowed again, in Terraform and Pulumi.** The policies skill knows the read-only list in provider 0.1.31.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.3.5 - 2026-12-26
 
 - **Find the prompt behind an action.** The troubleshooting skill can read the prompt ID on a step of a session's timeline and tell you how to look it up in your own Claude Code logs. Thoth keeps the ID only, never the prompt. It needs platform v0.6.62 and thoth 0.4.9.

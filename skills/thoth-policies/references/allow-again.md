@@ -16,7 +16,7 @@ that held the call. The rules themselves do not change.
 | Configuration MCP server | `get_allow_again_options`, `preview_action_resolution` with `allow_again`, `list_scoped_exceptions`, `preview_scoped_exception_end` |
 | Slack | A link to the dashboard, on a paid plan. Slack itself never allows a call again |
 | `thothctl` 0.4.9 or later | `approvals resolve --decision approve --allow-again`; `approvals allowed options`, `list` and `end` |
-| Terraform and Pulumi | Planned, not available |
+| Terraform and Pulumi 0.1.31 or later | The read-only `thoth_scoped_exceptions` and `getScopedExceptions` list what is allowed again. Neither can allow a call |
 
 ## Prepare it over MCP
 
