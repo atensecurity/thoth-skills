@@ -4,7 +4,15 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.3.7 - 2026-12-28
+
+The skills follow thoth and thothctl 0.4.10.
+
+- **Tools refused by an older proxy.** The proxy and troubleshooting skills recognise the refusal `defer_missing_context`, which `thoth run` 0.4.9 and earlier give to any tool with a word such as run, create or update in its name, and say to update to 0.4.10.
+- **Registering an MCP vendor.** The configure skill knows the `--capability` that `thothctl mcp vendors add` needs from 0.4.10.
 - **Why every call is held.** The policies and troubleshooting skills explain that, where no risk model runs, an agent needs a profile and declared tools before its everyday calls run without a hold.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
 
 ## 0.3.6 - 2026-12-27
 

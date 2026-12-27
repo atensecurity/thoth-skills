@@ -79,6 +79,9 @@ Ask which stack the workspace is on, and the tenant ID:
 4. **Agree tool names and policy.** Thoth sees the upstream server's tool
    names. Make sure the administrator has declarations and policy for them
    (see `thoth-policies`); unconfirmed tools step up under `safe-default`.
+   With thoth 0.4.9 or earlier the proxy refuses any tool with a word such as
+   run, create, update or write in its name (`defer_missing_context`), also in
+   observe, without asking Thoth. Update to 0.4.10; no setting changes it.
 5. **Verify** by restarting the client and calling one read-only tool and
    one tool policy should refuse. Confirm the refused call never reached the
    upstream server and both decisions appear in decision history.
