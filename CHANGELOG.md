@@ -4,6 +4,8 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+- **Why every call is held.** The policies and troubleshooting skills explain that, where no risk model runs, an agent needs a profile and declared tools before its everyday calls run without a hold.
+
 ## 0.3.6 - 2026-12-27
 
 The skills follow platform v0.6.63 and the Terraform and Pulumi providers 0.1.31.

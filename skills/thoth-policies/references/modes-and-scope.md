@@ -25,6 +25,10 @@ enforces.
 - What counts as a scope: `approved_scope` on the agent's registration (Terraform `thoth_agent`) that is not empty or
   only `"*"`, or a policy rule that grants `allowed_tools`. A scope the SDK sends per call is not stored and does not
   count.
+- A scope or an `allowed_tools` rule does not let a tool run without a hold where no risk model runs (trial, self-serve
+  and customer-hosted workspaces): the call is held with `fastml_unavailable`. The agent needs a profile such as
+  `safe-default` and each tool declared as `read` or `write`. Agents on dedicated and customer-hosted workspaces start
+  without a profile, so check with `list_profiles` before the switch.
 - Give the agent a scope first, then ask the person to switch. In Terraform, make `thoth_agent_enforcement` depend on
   the `thoth_agent` that sets `approved_scope`. From provider 0.1.28, destroying a `thoth_agent_enforcement` for an
   agent without a scope leaves it in its current mode with a warning instead of failing.
