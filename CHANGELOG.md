@@ -4,6 +4,14 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.3.8 - 2026-12-29
+
+The skills follow thoth and thothctl 0.4.11.
+
+- **Commands refused in observe.** The troubleshooting skill recognises the few commands and tools that thoth 0.4.10 and earlier refuse on the machine, also for an agent in observe, and says to update to 0.4.11.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.3.7 - 2026-12-28
 
 The skills follow thoth and thothctl 0.4.10.
