@@ -121,8 +121,8 @@ https://docs.atensecurity.com/docs/getting-started/profiles.md
    Check a rule before relying on it: `simulate_policy` over MCP or
    `thothctl governance policies simulate --environment dev --tool <name> --agent-id <agent>`
    shows what Thoth would decide for one call, and which rules matched,
-   without running it. A simulation changes nothing, so it is safe to try
-   against a real agent ID.
+   without running it. It changes nothing, so it is safe with a real agent ID. For an
+   agent in observe it says `ALLOW`; read `shadow_decision` (platform v0.6.66 or later).
    To see what a rule or overlay change would have decided over recent real
    decisions, not one call, use `replay_policy_change` over MCP (admins) or
    `thothctl governance policies replay --candidate-file <file>` (optionally

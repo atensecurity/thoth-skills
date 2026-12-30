@@ -4,6 +4,17 @@ All notable changes to the Thoth skills are documented in this file.
 
 ## Unreleased
 
+## 0.3.9 - 2026-12-30
+
+The skills follow thoth and thothctl 0.4.12 and platform v0.6.66.
+
+- **A refusal that is not the key's fault.** The endpoint skill recognises when a firewall in front of Thoth refused a call because of what it contains, instead of blaming only the key.
+- **Checks before the first call.** It knows that `thoth hook doctor` reports a user id that is not an email address, and that installing the hook needs a binary whose file is named `thoth`.
+- **Built-in refusals in the record.** The troubleshooting skill explains what Thoth records when thoth's built-in rules refuse a command, and why older records say it was allowed.
+- **Simulating an observing agent.** The policies skill reads `shadow_decision` to say what enforcing would do.
+
+Update: `claude plugin update thoth@atensecurity`, or run the install script again. Details: https://docs.atensecurity.com/docs/agent-skills.
+
 ## 0.3.8 - 2026-12-29
 
 The skills follow thoth and thothctl 0.4.11.
